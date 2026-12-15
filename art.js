@@ -143,6 +143,87 @@
       ${sparkle(9, 10, 5, SPK)}${sparkle(14, 26, 3, SPK)}`,
   };
   A.treasure = (id, s = 40, label) => svg(TREASURE[id] || TREASURE.pebble, s, label);
+
+  /* Buddy's emotions — a hand-drawn sitting cat (white fill, thick ink outline, like the gym loops) that acts out
+     each mood with CSS animation: ecstatic cheers and hops with hearts, happy sways and swishes, okay sits and blinks,
+     gloomy droops under a cloud and sighs, sad curls up and cries in the rain. Animations live in styles.css (.emo-*). */
+  const W = '#ffffff', K = '#111111', PINK = '#ff9ab5', HEARTC = '#f2557a', TEAR = '#7fb2ff';
+  const ol = (w = 5) => `stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const limb = (d, w = 15) => `<path d="${d}" stroke="${K}" stroke-width="${w}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${W}" stroke-width="${w - 9}" stroke-linecap="round" fill="none"/>`;
+  const heartP = (x, y, s) => `M${x} ${y + 6 * s} c${-8 * s} ${-5 * s} ${-12 * s} ${-10 * s} ${-9 * s} ${-15 * s} c${2 * s} ${-3 * s} ${7 * s} ${-4 * s} ${9 * s} 0 c${2 * s} ${-4 * s} ${7 * s} ${-3 * s} ${9 * s} 0 c${3 * s} ${5 * s} ${-1 * s} ${10 * s} ${-9 * s} ${15 * s}z`;
+  const star4 = (x, y, r) => `M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}Z`;
+  const cloud = (x, y, s, fill) => `<path d="M${x - 30 * s} ${y + 12 * s} a${12 * s} ${12 * s} 0 0 1 ${2 * s} ${-23 * s} a${17 * s} ${17 * s} 0 0 1 ${31 * s} ${-6 * s} a${13 * s} ${13 * s} 0 0 1 ${24 * s} ${8 * s} a${10.5 * s} ${10.5 * s} 0 0 1 ${3 * s} ${21 * s}z" fill="${fill}" ${ol(4)}/>`;
+  const EMO = {
+    // [ears, eyes, brows, mouth, paws, extras-behind, extras-front, blush]
+    ecstatic: {
+      ears: 'up', blush: true,
+      eyes: `<path d="M71 93 q9 -11 18 0 M111 93 q9 -11 18 0" fill="none" ${ol(5)}/>`,
+      mouth: `<path d="M89 103 q11 16 22 0z" fill="${K}" ${ol(3.5)}/><path d="M94 110 q6 4 12 0" fill="${PINK}"/>`,
+      paws: `<g class="e-arm l">${limb('M68 136 Q52 118 46 96')}</g><g class="e-arm r">${limb('M132 136 Q148 118 154 96')}</g>`,
+      back: `<g class="e-spark">${[[30, 52, 9], [170, 46, 11], [178, 104, 7], [24, 112, 6]].map(([x, y, r], i) => `<path style="--d:${i * 0.35}s" d="${star4(x, y, r)}" fill="#ffd24d" ${ol(2.5)}/>`).join('')}</g>`,
+      front: `<g class="e-hearts">${[[150, 70, 0.9], [44, 66, 0.7], [164, 32, 0.6]].map(([x, y, s], i) => `<path style="--d:${i * 0.6}s" d="${heartP(x, y, s)}" fill="${HEARTC}" ${ol(2.5)}/>`).join('')}</g>`,
+    },
+    happy: {
+      ears: 'up', blush: true,
+      eyes: `<g class="e-blink"><path d="M72 92 q8 -9 16 0 M112 92 q8 -9 16 0" fill="none" ${ol(5)}/></g>`,
+      mouth: `<path d="M91 104 q5 6 9 0 q4 6 9 0" fill="none" ${ol(4)}/>`,
+      paws: `<ellipse cx="84" cy="180" rx="13" ry="9" fill="${W}" ${ol(4.5)}/><ellipse cx="116" cy="180" rx="13" ry="9" fill="${W}" ${ol(4.5)}/>`,
+      back: `<g class="e-spark">${[[36, 60, 7], [166, 54, 8]].map(([x, y, r], i) => `<path style="--d:${i * 0.8}s" d="${star4(x, y, r)}" fill="#ffd24d" ${ol(2.5)}/>`).join('')}</g>`,
+      front: '',
+    },
+    okay: {
+      ears: 'up',
+      eyes: `<g class="e-blink"><circle cx="80" cy="90" r="5.5" fill="${K}"/><circle cx="120" cy="90" r="5.5" fill="${K}"/></g>`,
+      mouth: `<path d="M92 106 q4 3 8 0 q4 3 8 0" fill="none" ${ol(3.5)}/>`,
+      paws: `<ellipse cx="84" cy="180" rx="13" ry="9" fill="${W}" ${ol(4.5)}/><ellipse cx="116" cy="180" rx="13" ry="9" fill="${W}" ${ol(4.5)}/>`,
+      back: '', front: '',
+    },
+    gloomy: {
+      ears: 'droop',
+      brows: `<path d="M70 80 L88 75 M130 80 L112 75" fill="none" ${ol(4)}/>`,
+      eyes: `<path d="M71 90 h18 M111 90 h18" fill="none" ${ol(4.5)}/><circle cx="80" cy="94" r="4" fill="${K}"/><circle cx="120" cy="94" r="4" fill="${K}"/>`,
+      mouth: `<path d="M92 111 q8 -6 16 0" fill="none" ${ol(4)}/>`,
+      paws: `<ellipse cx="86" cy="181" rx="13" ry="8" fill="${W}" ${ol(4.5)}/><ellipse cx="114" cy="181" rx="13" ry="8" fill="${W}" ${ol(4.5)}/>`,
+      back: `<g class="e-cloud">${cloud(100, 22, 1, '#c9cede')}</g>`,
+      front: `<g class="e-sigh"><path d="M64 112 a6 6 0 1 1 -8 -6 a5 5 0 1 1 -6 -6" fill="${W}" ${ol(3)}/></g>`,
+    },
+    sad: {
+      ears: 'flat',
+      brows: `<path d="M69 82 L88 74 M131 82 L112 74" fill="none" ${ol(4)}/>`,
+      eyes: `<path d="M71 90 q9 6 18 0 M111 90 q9 6 18 0" fill="none" ${ol(5)}/>`,
+      mouth: `<path d="M89 113 q5 -7 11 -2 q6 -5 11 2" fill="none" ${ol(4)}/>`,
+      paws: `<ellipse cx="88" cy="181" rx="12" ry="8" fill="${W}" ${ol(4.5)}/><ellipse cx="112" cy="181" rx="12" ry="8" fill="${W}" ${ol(4.5)}/>`,
+      back: `<g class="e-cloud">${cloud(100, 20, 1.1, '#8f97b3')}</g><g class="e-rain">${[62, 84, 106, 128, 146].map((x, i) => `<path style="--d:${(i * 0.23).toFixed(2)}s" d="M${x} 44 l-3 12" stroke="${TEAR}" stroke-width="4" stroke-linecap="round"/>`).join('')}</g>`,
+      front: `<g class="e-tears"><path style="--d:0s" d="M73 97 c-4 6 -6 10 -3 13 c3 3 8 1 7 -4 c0 -3 -2 -6 -4 -9z" fill="${TEAR}" ${ol(2.5)}/><path style="--d:.7s" d="M127 97 c4 6 6 10 3 13 c-3 3 -8 1 -7 -4 c0 -3 2 -6 4 -9z" fill="${TEAR}" ${ol(2.5)}/></g>`,
+    },
+  };
+  const EARS = {
+    up: [`<path d="M60 70 L56 30 L90 52Z" fill="${W}" ${ol()}/>`, `<path d="M140 70 L144 30 L110 52Z" fill="${W}" ${ol()}/>`],
+    droop: [`<path d="M62 74 Q44 64 34 72 Q50 50 84 54Z" fill="${W}" ${ol()}/><path d="M60 66 Q50 62 44 66" fill="none" stroke="${PINK}" stroke-width="3" stroke-linecap="round"/>`,
+      `<path d="M138 74 Q156 64 166 72 Q150 50 116 54Z" fill="${W}" ${ol()}/><path d="M140 66 Q150 62 156 66" fill="none" stroke="${PINK}" stroke-width="3" stroke-linecap="round"/>`],
+    flat: [`<path d="M60 80 Q44 86 38 98 Q36 70 78 56Z" fill="${W}" ${ol()}/><path d="M56 76 Q48 80 44 88" fill="none" stroke="${PINK}" stroke-width="3" stroke-linecap="round"/>`,
+      `<path d="M140 80 Q156 86 162 98 Q164 70 122 56Z" fill="${W}" ${ol()}/><path d="M144 76 Q152 80 156 88" fill="none" stroke="${PINK}" stroke-width="3" stroke-linecap="round"/>`],
+  };
+  A.emotion = (k = 'okay', size = 200, label) => {
+    const e = EMO[k] || EMO.okay, [el, er] = EARS[e.ears];
+    return `<svg class="emo emo-${k}" width="${size}" height="${size}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
+      <ellipse class="e-shadow" cx="100" cy="188" rx="52" ry="7" fill="${K}" opacity=".14"/>
+      ${e.back}
+      <g class="e-all">
+        <g class="e-tail"><path d="M134 174 C166 178 182 152 168 128" stroke="${K}" stroke-width="15" stroke-linecap="round" fill="none"/><path d="M134 174 C166 178 182 152 168 128" stroke="${W}" stroke-width="6" stroke-linecap="round" fill="none"/></g>
+        <g class="e-body"><path d="M64 122 C52 142 50 170 64 184 Q100 192 136 184 C150 170 148 142 136 122Z" fill="${W}" ${ol()}/>
+          <path d="M88 150 q12 8 24 0" fill="none" stroke="${K}" stroke-width="2.5" stroke-linecap="round" opacity=".35"/></g>
+        ${e.paws}
+        <g class="e-head">
+          <g class="e-ear l">${el}</g><g class="e-ear r">${er}</g>
+          <path d="M52 94 C50 66 66 50 100 50 C134 50 150 66 148 94 C146 120 126 130 100 130 C74 130 54 120 52 94Z" fill="${W}" ${ol()}/>
+          ${e.blush ? `<ellipse cx="66" cy="104" rx="8" ry="5" fill="${PINK}" opacity=".85"/><ellipse cx="134" cy="104" rx="8" ry="5" fill="${PINK}" opacity=".85"/>` : ''}
+          ${e.brows || ''}${e.eyes}${e.mouth}
+        </g>
+      </g>
+      ${e.front}
+    </svg>`;
+  };
   /** Swap Buddy for its new state and give it a little "pump" bounce. */
   A.buddySet = (el) => {
     if (!el || !el.parentNode) return;

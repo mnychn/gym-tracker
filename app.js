@@ -1084,7 +1084,6 @@ function petState() {
   });
   const from = new Date(Math.max(isFinite(first) ? first : today, today - PET.window * 864e5));
   let score = PET.start, fed = 0, hungry = 0, week = null, run = null;
-  const days = [];
   for (const d = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12); dayStart(d) <= today; d.setDate(d.getDate() + 1)) {
     const t = dayStart(d), ws = weekStartOf(d), x = byDay.get(t);
     if (ws !== week) { week = ws; run = { gym: 0, jog: 0, lift: false, jogDone: false }; }
@@ -1102,59 +1101,16 @@ function petState() {
       fed = 0; hungry += 1;
       score = Math.max(0, score - Math.min(PET.hungerMax, PET.hungerStep * hungry));
     }
-    days.push({ t, score: Math.round(score), fed: !!x });
   }
   const goalWeek = !!run && week === weekStartOf(new Date()) && (run.lift || run.jogDone);
-  const s = Math.round(score), prev = days.length > 1 ? days[days.length - 2].score : s;
+  const s = Math.round(score);
   return {
-    score: s, tier: petTier(s), trend: s - prev, fedToday: byDay.has(today), streak: fed, hungry, goalWeek,
+    score: s, tier: petTier(s), fedToday: byDay.has(today), streak: fed, hungry, goalWeek,
     nextLoss: Math.min(PET.hungerMax, PET.hungerStep * (hungry + 1)),
-    days: Array.from({ length: 7 }, (_, i) => { // always the last 7 days, even before the history starts
-      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - 6 + i);
-      const t = dayStart(d); return days.find((y) => y.t === t) || { t, score: null, fed: false };
-    }),
   };
 }
-const HEART = (fill) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><defs><clipPath id="hc${fill * 10}"><rect width="${fill * 24}" height="24"/></clipPath></defs>
-  <path d="M12 20.6s-7.6-4.6-7.6-10.2a4.2 4.2 0 0 1 7.6-2.5 4.2 4.2 0 0 1 7.6 2.5c0 5.6-7.6 10.2-7.6 10.2z" fill="var(--pet-empty)"/>
-  ${fill ? `<path clip-path="url(#hc${fill * 10})" d="M12 20.6s-7.6-4.6-7.6-10.2a4.2 4.2 0 0 1 7.6-2.5 4.2 4.2 0 0 1 7.6 2.5c0 5.6-7.6 10.2-7.6 10.2z" fill="var(--pet-heart)"/>` : ''}</svg>`;
-const BOWL = (full) => `<svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true">
-  ${full ? '<ellipse cx="16" cy="11" rx="10" ry="5" fill="var(--pet-food)"/><circle cx="11" cy="9" r="2.4" fill="var(--pet-food-2)"/><circle cx="19" cy="8" r="2.6" fill="var(--pet-food-2)"/><circle cx="15" cy="7" r="2" fill="var(--pet-food)"/>' : ''}
-  <path d="M3 12h26l-2.6 7.2a3 3 0 0 1-2.8 2H8.4a3 3 0 0 1-2.8-2z" fill="${full ? 'var(--pet-bowl)' : 'none'}" stroke="var(--pet-bowl)" stroke-width="2" stroke-linejoin="round"/></svg>`;
-/** Buddy drawn in the mood it's in: busy and bouncy when happy, sitting under a rain cloud when sad. */
-function petBuddy(p, pose, size, gold) {
-  const k = p.tier.k, low = k === 'gloomy' || k === 'sad';
-  let img = ART.buddy({ gold, pose: low || k === 'okay' ? 'water' : pose, size });
-  if (low) img = img.replace('mascot/water-break.webp', 'mascot/water-break-still.webp');
-  const src = (img.match(/src="([^"]+)"/) || [])[1];
-  const fx = k === 'ecstatic'
-    ? `<span class="pet-fx hearts">${[0, 1, 2].map((i) => `<i style="--i:${i}">${HEART(1)}</i>`).join('')}</span>`
-    : low ? `<span class="pet-fx cloud"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M16 30a10 10 0 0 1 1-20 13 13 0 0 1 24-3 11 11 0 0 1 8 23z" fill="var(--cloud)"/></svg>
-        ${k === 'sad' ? '<span class="rain"><i></i><i></i><i></i><i></i></span>' : ''}</span>` : '';
-  return `<span class="pet-wrap mood-${k}">${img}${low ? `<span class="pet-tint" style="--src:url('${src}')"></span>` : ''}${fx}</span>`;
-}
-function petTip(p) {
-  if (p.fedToday) {
-    if (p.tier.k === 'ecstatic') return p.goalWeek ? 'You hit your goal this week — Buddy is over the moon!' : 'Still glowing from your goal — keep moving to stay here.';
-    if (p.score >= PET.cap && !p.goalWeek) return `Fed today · ${plural(p.streak, 'day')} in a row. Hit a weekly goal to make Buddy over the moon.`;
-    return `Fed today · ${plural(p.streak, 'day')} in a row. Every extra day in a row feeds Buddy a little more.`;
-  }
-  if (!p.hungry) return 'Buddy hasn’t eaten today — any workout, jog, class or walk feeds it.';
-  if (!p.score) return `${plural(p.hungry, 'day')} without moving — Buddy can’t get any sadder. Move today to start cheering it up.`;
-  return `${plural(p.hungry, 'day')} without moving — Buddy gets sadder every day. Move today, or tomorrow costs ♥ ${p.nextLoss}.`;
-}
-/** Buddy's mood panel on the Train tab: hearts, the last 7 days as food bowls, and what to do next. */
-function petSection(p) {
-  const hearts = Array.from({ length: 5 }, (_, i) => HEART(Math.max(0, Math.min(1, Math.round(((p.score - i * 20) / 20) * 2) / 2)))).join('');
-  const trend = p.trend > 0 ? `<span class="pet-trend up">▲ ${p.trend}</span>` : p.trend < 0 ? `<span class="pet-trend down">▼ ${-p.trend}</span>` : '';
-  return `<div class="row q-shelf-l"><span class="lbl grow">Buddy’s mood</span><button class="btn sm ghost" data-act="pet-ics">Daily reminder</button></div>
-    <div class="pet mood-${p.tier.k}">
-      <div class="row pet-top"><b class="pet-name grow">${p.tier.name}</b>${trend}<span class="num pet-score">♥ ${p.score}</span></div>
-      <div class="pet-hearts" role="img" aria-label="Happiness ${p.score} of 100">${hearts}</div>
-      <div class="pet-bowls" role="img" aria-label="Fed on ${p.days.filter((d) => d.fed).length} of the last 7 days">${p.days.map((d, i) => `<span class="pet-bowl ${d.fed ? 'fed' : ''} ${i === p.days.length - 1 ? 'today' : ''}">${BOWL(d.fed)}<small>${i === p.days.length - 1 ? 'Today' : new Date(d.t).toLocaleDateString(undefined, { weekday: 'narrow' })}</small></span>`).join('')}</div>
-      <div class="small pet-tip">${petTip(p)}</div>
-    </div>`;
-}
+/** Buddy acting out its mood (hand-drawn emotion animations in art.js). */
+const petBuddy = (p, size) => `<span class="pet-wrap mood-${p.tier.k}">${ART.emotion(p.tier.k, size, `Buddy is ${p.tier.name.toLowerCase()}`)}</span>`;
 // ---------------------------------------------------------------- treasures: now and then Buddy brings something home
 // At most one a day, only on a day you moved. Jogs and walks turn up outdoor finds, gym sessions gym finds, classes class finds;
 // hitting a weekly goal guarantees a rare or shiny one. Unfound treasures are preferred so the shelf fills up.
@@ -1230,7 +1186,7 @@ function petNudge(p) {
     : lvl === 2 ? [`Buddy’s sitting on your sneakers · ${d}`, `Every day without moving hurts a little more. Tomorrow costs ♥ ${p.nextLoss}.`]
     : [`Buddy stopped waiting by the door · ${d}`, 'Buddy misses you. One workout, jog or class starts cheering it up.'];
   return `<section class="card pet-nudge lvl-${lvl}">
-    <div class="row"><span class="pn-cat">${petBuddy(p, 'water', 72)}</span>
+    <div class="row"><span class="pn-cat">${petBuddy(p, 72)}</span>
       <div class="grow"><b>${title}</b><div class="small muted">${sub}</div></div></div>
     <div class="row pn-acts">${nd ? `<button class="btn sm primary" data-act="start" data-day="${nd.id}">Start workout</button>` : ''}
       <button class="btn sm soft" data-act="quick-log" data-k="jog">Log a jog</button><span class="grow"></span>
@@ -1347,7 +1303,6 @@ function weekCard() {
     <div class="goal tile-peach"><div class="row"><span class="grow il">${ART.jog(30)}Jogging</span><span class="num"><b>${w.jogMin}</b> / ${g.jogMin} min</span></div>
       ${jogRoad(w, st)}</div></div>
     <div class="row q-actions"><button class="btn soft grow il" data-act="pt-log">${ART.flex(26)} Log a PT session</button></div>
-    ${petSection(pet)}
     ${treasureShelf()}
   </section>`;
 }
@@ -1409,7 +1364,6 @@ async function surpriseAfterLog(before, what) {
   if (lifted || ran) {
     const lp = (x) => ({ m: x.w.gym / x.st.liftMax, j: x.w.jogMin / (x.st.jogMax * x.st.per) });
     const grow = { from: lp(before), to: lp(a), gold: a.m === 'gold', run: !lifted, pose: nextPose(lifted ? LIFT_POSES : RUN_POSES) };
-    ui.cardPose = grow.pose; // the quest card keeps the pose from the celebration
     const head = ev[0];
     if (head && head.big) { head.grow = grow; head.emoji = ''; } else {
       const toGoal = Math.max(0, Math.round(a.st.jogMax * a.st.per - a.w.jogMin));
@@ -1437,7 +1391,7 @@ async function surpriseAfterLog(before, what) {
   const p = petState(), was = before.pet;
   if (was && p.score > was.score) {
     if (PET_TIERS.indexOf(p.tier) < PET_TIERS.indexOf(was.tier)) {
-      await showSurprise({ emoji: petBuddy(p, nextPose(LIFT_POSES), 150, a.m === 'gold'), title: p.tier.k === 'ecstatic' ? 'Buddy is over the moon!' : 'Buddy cheered up!', sub: `${was.tier.name} → ${p.tier.name} · ♥ ${was.score} → ${p.score}` });
+      await showSurprise({ emoji: petBuddy(p, 150), title: p.tier.k === 'ecstatic' ? 'Buddy is over the moon!' : 'Buddy cheered up!', sub: `${was.tier.name} → ${p.tier.name} · ♥ ${was.score} → ${p.score}` });
     } else toast(`Buddy ate! ♥ ${was.score} → ${p.score}`);
     render();
   }
@@ -1700,55 +1654,43 @@ function nextPose(list) {
   ui.lastPose = pick(opts.length ? opts : list);
   return ui.lastPose;
 }
-const POSE_SAY = {
-  press: 'Overhead press — up, up, UP!', curl: 'Curl, squeeze, repeat…', row: 'Row, row, row that cable!', boxing: 'Jab, jab — POW!',
-  bench: 'Bench day! Spot me?', legpress: 'Leg press… feel the burn!', treadmill: 'Running — puff puff!', jumprope: 'Skip, skip, skip!',
-};
-/** Speech lines that match Buddy's mood and what it's doing in the picture. */
-function buddyLines(b, pose, p) {
+/** What Buddy says: matches its mood (and, when happy, what's left to make it over the moon). */
+function buddyLines(b, p) {
   const k = p.tier.k, days = plural(p.hungry, 'day');
+  const left = Math.max(0, b.st.liftMax - b.w.gym), jogGoal = Math.round(b.st.jogMax * b.st.per), jogLeft = Math.max(0, jogGoal - b.w.jogMin);
   if (k === 'sad') return [p.hungry ? `${days} without moving… I’m so hungry. Please take me to the gym.` : 'Still feeling blue… a few more workouts and the sun comes back.', 'It’s raining in here. Even a short walk would cheer me up.'];
   if (k === 'gloomy') return [p.hungry ? `I miss our workouts… it’s been ${days}.` : 'Thanks for the snack! I’m still a bit gloomy — keep it coming.', 'A jog, a class, anything — I just want to move with you.'];
-  if (k === 'okay') return [p.fedToday ? 'Mmm, that hit the spot. Again tomorrow?' : 'Sipping water… a workout would make my day!', 'Feeling okay. Move every day and watch me light up.'];
-  const left = b.st.liftMax - b.w.gym, jogGoal = Math.round(b.st.jogMax * b.st.per), jogLeft = Math.max(0, jogGoal - b.w.jogMin);
-  const say = POSE_SAY[pose] || 'Let’s go!';
-  const out = RUN_POSES.includes(pose)
-    ? [`${say} ${jogLeft ? `${jogLeft} more jog minutes this week.` : 'Jogging goal done!'}`, `Leg power ${b.w.jogMin}/${jogGoal} min. Calves of steel!`]
-    : [`${say} ${left > 0 ? `${plural(left, 'more lift')} this week.` : 'Lifting goal done — so strong!'}`, `Muscle power ${b.w.gym}/${b.st.liftMax}. Feel these guns!`];
-  if (k === 'ecstatic') out.push(b.gold ? 'Gold week! Best. Cat. Ever.' : 'Goal smashed — I’m over the moon!');
-  else if (!p.fedToday) out.push('Feed me a workout today to keep me this happy!');
-  return out;
+  if (k === 'okay') return [p.fedToday ? 'Mmm, that hit the spot. Again tomorrow?' : 'Just sitting here… a workout would make my day!', 'Feeling okay. Move every day and watch me light up.'];
+  if (k === 'happy') return [p.fedToday ? `Fed today · ${plural(p.streak, 'day')} in a row. Purr!` : 'Feed me a workout today to keep me this happy!',
+    `Hit a weekly goal and I’ll be over the moon — ${left ? plural(left, 'more lift') : ''}${left && jogLeft ? ' or ' : ''}${jogLeft ? `${jogLeft} jog minutes` : ''} to go.`];
+  return [p.goalWeek ? 'You hit your goal — I’m over the moon!' : 'Still glowing from our goal! Keep moving to stay up here.',
+    b.gold ? 'Gold week! Best. Cat. Ever.' : `${b.w.gym}/${b.st.liftMax} lifts · ${b.w.jogMin}/${jogGoal} min jog this week. Wheee!`];
 }
-/** Poses to pick from: lifting ones once you've lifted, running ones once you've jogged. */
-const posePool = (b) => (b.w.gym && b.w.jogMin ? [...LIFT_POSES, ...RUN_POSES] : b.w.jogMin ? RUN_POSES : LIFT_POSES);
 const pips = (n, max, cls = '') => `<span class="bd-pips ${cls}">${Array.from({ length: Math.max(max, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 const petActive = (p) => p.tier.k === 'ecstatic' || p.tier.k === 'happy';
-/** Buddy at the top of the Weekly quest: busy training when happy, sipping water when okay, under a rain cloud when sad. */
+const bubble = (p, line) => `<b class="bd-mood">${p.tier.name} · ♥ ${p.score}</b>${esc(line)}`;
+/** Buddy at the top of the Weekly quest, acting out its mood; the bubble says how it feels and why. */
 function buddyBlock(p = petState()) {
   const b = buddyState(), hours = Math.min(b.st.jogMax, Math.floor(b.w.jogMin / b.st.per + 1e-9));
-  if (ui.cardPose && !posePool(b).includes(ui.cardPose)) ui.cardPose = null;
-  const pose = ui.cardPose || (ui.cardPose = pick(posePool(b)));
   return `<div class="q-buddy">
-    <button class="buddy-btn" data-act="buddy-tap" aria-label="Poke Buddy — ${p.tier.name}">${petBuddy(p, pose, 200, b.gold)}</button>
+    <button class="buddy-btn" data-act="buddy-tap" aria-label="Poke Buddy — ${p.tier.name}">${petBuddy(p, 200)}</button>
     <div class="bd-side">
-      <div class="bd-bubble" id="bd-say" aria-live="polite">${buddyLines(b, pose, p)[(ui.pokes || 0) % 2]}</div>
+      <div class="bd-bubble" id="bd-say" aria-live="polite">${bubble(p, buddyLines(b, p)[(ui.pokes || 0) % 2])}</div>
       <div class="bd-meter" role="img" aria-label="Muscle power ${b.w.gym} of ${b.st.liftMax} lifts"><span class="il">${ART.lift(22)}</span>${pips(b.w.gym, b.st.liftMax)}</div>
       <div class="bd-meter" role="img" aria-label="Leg power ${hours} of ${b.st.jogMax} jogging hours"><span class="il">${ART.jog(22)}</span>${pips(hours, b.st.jogMax, 'peach')}</div>
     </div></div>`;
 }
-const POKE = ['r-flex', 'r-jump', 'r-wiggle', 'r-flex', 'r-spin'];
+const POKE = ['r-jump', 'r-wiggle', 'r-spin', 'r-jump'];
 function buddyPoke(btn) {
   ui.pokes = (ui.pokes || 0) + 1;
   const b = buddyState(), p = petState(), active = petActive(p);
-  // a happy Buddy shows a new pose on every poke (and the line matches it); a sad one just sighs
-  if (active) ui.cardPose = nextPose(posePool(b));
-  const lines = buddyLines(b, ui.cardPose, p);
-  const say = $('#bd-say');
+  const lines = buddyLines(b, p);
   const giggle = active && ui.pokes % 7 === 0;
-  if (say) { say.textContent = giggle ? 'Hehe, that tickles!' : lines[ui.pokes % lines.length]; say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); }
-  btn.innerHTML = petBuddy(p, ui.cardPose || pick(posePool(b)), 200, b.gold);
-  POKE.forEach((c) => btn.classList.remove(c)); void btn.offsetWidth;
-  btn.classList.add(!active ? 'r-wiggle' : giggle ? 'r-wiggle' : POKE[ui.pokes % POKE.length]);
+  const say = $('#bd-say');
+  if (say) { say.innerHTML = bubble(p, giggle ? 'Hehe, that tickles!' : lines[ui.pokes % lines.length]); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); }
+  ['r-jump', 'r-wiggle', 'r-spin', 'r-sniff'].forEach((c) => btn.classList.remove(c)); void btn.offsetWidth;
+  // a happy Buddy bounces and spins; a down one just sniffles
+  btn.classList.add(!active ? (p.tier.k === 'okay' ? 'r-wiggle' : 'r-sniff') : POKE[ui.pokes % POKE.length]);
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* ignore */ }
 }
 /** Floating + : quick ways to log something. */
@@ -2473,6 +2415,7 @@ views.settings = () => {
       ${sw('sound', 'Timer sounds', 'Beeps at 3-2-1 and when rest ends')}
       ${sw('vibrate', 'Vibration', 'Android only — iPhone doesn’t allow web vibration')}
       ${sw('keepAwake', 'Keep screen awake', 'During a workout, so timers stay visible')}
+      <div class="setting"><div class="grow"><div>Buddy’s daily reminder</div><div class="small muted">Adds a repeating 6 pm alarm to your calendar so Buddy can remind you to move</div></div><button class="btn sm" data-act="pet-ics">Add</button></div>
       <div class="setting"><div class="grow"><div>Appearance</div></div>${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div>
     </div>
     <div class="section-title">Goals</div>

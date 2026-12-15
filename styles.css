@@ -1296,63 +1296,80 @@ img.buddy { -webkit-user-select: none; user-select: none; -webkit-user-drag: non
 /* room for the running cat above the jog track */
 .road { margin-top: 44px; }
 
-/* ---------- Buddy's mood (tamagotchi: moving feeds the cat) ---------- */
-:root { --pet-heart: #f2557a; --pet-empty: #e7e4f3; --pet-bowl: #8f86c9; --pet-food: #f7a259; --pet-food-2: #ffd24d; --cloud: #9aa3bd; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pet-heart: #ff6f92; --pet-empty: #3a3456; --pet-bowl: #a99ff0; --cloud: #7c84a0; } }
-:root[data-theme="dark"] { --pet-heart: #ff6f92; --pet-empty: #3a3456; --pet-bowl: #a99ff0; --cloud: #7c84a0; }
+/* ---------- Buddy's mood: hand-drawn emotion animations (art.js ART.emotion) ---------- */
 .pet-wrap { position: relative; display: inline-block; line-height: 0; }
-.pet-tint { position: absolute; inset: 0; pointer-events: none; background: #4d5f9e; mix-blend-mode: multiply; opacity: .32;
-  -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
-.pet-wrap.mood-sad .pet-tint { opacity: .5; background: #3d4a80; }
-.pet-wrap.mood-gloomy, .pet-wrap.mood-sad { transform-origin: 50% 100%; }
-.pet-wrap.mood-gloomy { transform: translateY(4px) scale(.96); }
-.pet-wrap.mood-sad { transform: translateY(10px) scale(.9); }
-.pet-fx { position: absolute; pointer-events: none; }
-.pet-fx.cloud { left: 22%; top: -14%; width: 56%; }
-.pet-fx.cloud svg { width: 100%; height: auto; display: block; animation: pet-drift 5s ease-in-out infinite; }
-.mood-sad .pet-fx.cloud svg path { fill: #6d7591; }
-.pet-fx .rain { position: absolute; left: 18%; right: 18%; top: 55%; height: 60px; }
-.pet-fx .rain i { position: absolute; top: 0; width: 3px; height: 10px; border-radius: 3px; background: #8fb4ff; opacity: 0; animation: pet-rain 1.1s linear infinite; }
-.pet-fx .rain i:nth-child(1) { left: 5%; } .pet-fx .rain i:nth-child(2) { left: 35%; animation-delay: .35s; }
-.pet-fx .rain i:nth-child(3) { left: 65%; animation-delay: .7s; } .pet-fx .rain i:nth-child(4) { left: 92%; animation-delay: .2s; }
-.pet-fx.hearts { right: 4%; top: 2%; width: 30%; height: 60%; }
-.pet-fx.hearts i { position: absolute; bottom: 0; left: calc(var(--i) * 32%); opacity: 0; animation: pet-heart 2.6s ease-out infinite; animation-delay: calc(var(--i) * .85s); }
-.pet-fx.hearts svg path:first-child { fill: transparent; }
-@keyframes pet-drift { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
-@keyframes pet-rain { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(56px); opacity: 0; } }
-@keyframes pet-heart { 0% { transform: translateY(0) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-70px) scale(1.15); opacity: 0; } }
-/* pokes move the whole wrapper so the tint and cloud stay on the cat */
-.buddy-btn .pet-wrap .buddy { animation: none !important; }
+.emo { display: block; overflow: visible; }
+.emo g, .emo path, .emo ellipse { transform-box: fill-box; }
+.q-buddy .emo { filter: drop-shadow(0 12px 14px rgba(40,20,120,.25)); }
+.q-buddy .bd-bubble .bd-mood { display: block; font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #6a3de8; margin-bottom: 2px; }
+.quest .q-hero .bd-bubble b.bd-mood { color: #6a3de8 !important; }
+.quest .q-hero.mood-gloomy .bd-bubble b.bd-mood, .quest .q-hero.mood-sad .bd-bubble b.bd-mood { color: #5a6283 !important; }
+.quest .q-hero.mood-ecstatic .bd-bubble b.bd-mood { color: var(--pink) !important; }
+/* shared bits */
+.emo .e-tail { transform-origin: 0% 100%; }
+.emo .e-head { transform-origin: 50% 90%; }
+.emo .e-blink { transform-origin: 50% 50%; animation: e-blink 4.2s infinite; }
+.emo .e-spark path { transform-origin: 50% 50%; animation: e-twinkle 1.6s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes e-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes e-twinkle { 0%, 100% { transform: scale(.5) rotate(0); opacity: .4; } 50% { transform: scale(1.15) rotate(25deg); opacity: 1; } }
+/* over the moon: cheering, hopping, hearts float up */
+.emo-ecstatic .e-all { transform-origin: 50% 100%; animation: e-hop .8s cubic-bezier(.3,.7,.4,1) infinite; }
+.emo-ecstatic .e-shadow { transform-origin: 50% 50%; animation: e-shadow .8s cubic-bezier(.3,.7,.4,1) infinite; }
+.emo-ecstatic .e-arm.l { transform-origin: 100% 100%; animation: e-cheer-l .4s ease-in-out infinite alternate; }
+.emo-ecstatic .e-arm.r { transform-origin: 0% 100%; animation: e-cheer-r .4s ease-in-out infinite alternate; }
+.emo-ecstatic .e-tail { animation: e-swish .4s ease-in-out infinite alternate; }
+.emo-ecstatic .e-hearts path { transform-origin: 50% 50%; opacity: 0; animation: e-heart 2.4s ease-out infinite; animation-delay: var(--d); }
+@keyframes e-hop { 0%, 100% { transform: translateY(0) scale(1.04, .96); } 45% { transform: translateY(-18px) scale(.97, 1.03); } }
+@keyframes e-shadow { 0%, 100% { transform: scale(1); opacity: .14; } 45% { transform: scale(.75); opacity: .07; } }
+@keyframes e-cheer-l { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes e-cheer-r { from { transform: rotate(10deg); } to { transform: rotate(-14deg); } }
+@keyframes e-heart { 0% { transform: translateY(10px) scale(.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-44px) scale(1.1); opacity: 0; } }
+/* happy: content sway, swishing tail */
+.emo-happy .e-head { animation: e-sway 2.4s ease-in-out infinite; }
+.emo-happy .e-body { transform-origin: 50% 100%; animation: e-breathe 2.4s ease-in-out infinite; }
+.emo-happy .e-tail { animation: e-swish .9s ease-in-out infinite alternate; }
+@keyframes e-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes e-swish { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+@keyframes e-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .98); } }
+/* okay: sits, blinks, glances around, lazy tail flick */
+.emo-okay .e-head { animation: e-glance 6s ease-in-out infinite; }
+.emo-okay .e-tail { animation: e-flick 4s ease-in-out infinite; }
+@keyframes e-glance { 0%, 30%, 100% { transform: translateX(0); } 40%, 55% { transform: translateX(-4px) rotate(-3deg); } 65%, 80% { transform: translateX(4px) rotate(3deg); } }
+@keyframes e-flick { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(12deg); } 90% { transform: rotate(-4deg); } }
+/* gloomy: slumped, slow sighs, a cloud drifting overhead */
+.emo-gloomy .e-all { transform: translateY(6px); }
+.emo-gloomy .e-head { animation: e-sigh 4.5s ease-in-out infinite; }
+.emo-gloomy .e-body { transform-origin: 50% 100%; animation: e-sigh-body 4.5s ease-in-out infinite; }
+.emo-gloomy .e-tail { transform: rotate(18deg); }
+.emo-gloomy .e-cloud { animation: e-drift 6s ease-in-out infinite; }
+.emo-gloomy .e-sigh path { transform-origin: 100% 0%; opacity: 0; animation: e-puff 4.5s ease-out infinite; }
+@keyframes e-sigh { 0%, 100% { transform: translateY(4px) rotate(-2deg); } 50% { transform: translateY(9px) rotate(2deg); } }
+@keyframes e-sigh-body { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .96); } }
+@keyframes e-drift { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
+@keyframes e-puff { 0%, 45% { opacity: 0; transform: translate(0, 0) scale(.4); } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(-16px, -10px) scale(1.1); } }
+/* sad: hunched low, sobbing, tears and rain */
+.emo-sad .e-all { transform-origin: 50% 100%; animation: e-sob 2.6s ease-in-out infinite; }
+.emo-sad .e-head { transform: translateY(10px); }
+.emo-sad .e-tail { transform: rotate(30deg); }
+.emo-sad .e-tears path { transform-origin: 50% 0%; animation: e-tear 1.4s ease-in infinite; animation-delay: var(--d); }
+.emo-sad .e-rain path { opacity: 0; animation: e-rain 1s linear infinite; animation-delay: var(--d); }
+.emo-sad .e-cloud { animation: e-drift 7s ease-in-out infinite; }
+@keyframes e-sob { 0%, 60%, 100% { transform: translateY(10px) scale(.95, .95); } 68% { transform: translate(-1.5px, 11px) scale(.96, .93); } 76% { transform: translate(1.5px, 10px) scale(.95, .95); } 84% { transform: translate(-1px, 11px) scale(.96, .93); } }
+@keyframes e-tear { 0% { transform: translateY(-4px) scale(.3); opacity: 0; } 20% { opacity: 1; transform: translateY(0) scale(1); } 100% { transform: translateY(34px) scale(.8); opacity: 0; } }
+@keyframes e-rain { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(70px); opacity: 0; } }
+/* pokes move the whole cat */
 .r-jump .pet-wrap { animation: bd-jump .7s cubic-bezier(.3,1.5,.5,1); }
-.r-wiggle .pet-wrap, .r-flex .pet-wrap { animation: bd-wiggle .7s ease-in-out; }
+.r-wiggle .pet-wrap { animation: bd-wiggle .7s ease-in-out; }
 .r-spin .pet-wrap { animation: bd-spin .8s cubic-bezier(.3,1.3,.5,1); }
+.r-sniff .pet-wrap { animation: e-sniff .6s ease-in-out; }
+@keyframes e-sniff { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px) translateY(2px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px) translateY(2px); } 80% { transform: translateX(2px); } }
 /* the quest header turns stormy when Buddy is down */
 .quest .q-hero.mood-gloomy { background: linear-gradient(135deg, #4b4f85 0%, #6a6fa3 50%, #8f94bf 100%) !important; box-shadow: 0 14px 30px rgba(60,64,120,.25); }
 .quest .q-hero.mood-sad { background: linear-gradient(135deg, #2f3452 0%, #474d70 50%, #63698c 100%) !important; box-shadow: 0 14px 30px rgba(30,34,60,.3); }
-/* mood panel */
-.quest .pet { margin: 8px 14px 16px; }
-.pet { background: var(--surface); border-radius: 20px; padding: 14px 16px; box-shadow: 0 6px 18px rgba(60,40,140,.08); }
-.pet-top { align-items: baseline; gap: 8px; }
-.pet-name { font-size: 18px; font-weight: 800; }
-.pet.mood-ecstatic .pet-name { color: var(--pink); } .pet.mood-happy .pet-name { color: var(--accent); }
-.pet.mood-gloomy .pet-name, .pet.mood-sad .pet-name { color: var(--text-2); }
-.pet-score { font-weight: 700; color: var(--text-2); font-size: 14px; }
-.pet-trend { font-size: 12px; font-weight: 700; } .pet-trend.up { color: var(--ok-ink, var(--good)); } .pet-trend.down { color: var(--warn); }
-.pet-hearts { display: flex; gap: 2px; margin: 6px 0 10px; }
-.pet-hearts svg { width: 26px; height: 26px; }
-.pet.mood-ecstatic .pet-hearts svg { animation: pet-beat 1.4s ease-in-out infinite; }
-@keyframes pet-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } }
-.pet-bowls { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.pet-bowl { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .55; }
-.pet-bowl.fed { opacity: 1; }
-.pet-bowl small { font-size: 11px; font-weight: 700; color: var(--text-3); }
-.pet-bowl.today small { color: var(--text); }
-.pet-bowl.today:not(.fed) svg { animation: pet-beg 1.6s ease-in-out infinite; }
-@keyframes pet-beg { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
-.pet-tip { margin-top: 10px; color: var(--text-2); line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) {
-  .pet-fx.cloud svg, .pet-fx .rain i, .pet-fx.hearts i, .pet.mood-ecstatic .pet-hearts svg, .pet-bowl.today:not(.fed) svg, .buddy-btn .pet-wrap { animation: none !important; }
-  .pet-fx .rain i { opacity: .7; } .pet-fx.hearts i { opacity: 1; }
+  .emo *, .buddy-btn .pet-wrap { animation: none !important; }
+  .emo-ecstatic .e-hearts path, .emo-sad .e-rain path, .emo-sad .e-tears path { opacity: 1; }
+  .emo-gloomy .e-head { transform: translateY(6px); } .emo-sad .e-all { transform: translateY(10px) scale(.95); }
 }
 .q-shelf-l .lbl { white-space: nowrap; } .q-shelf-l .btn.sm { padding-left: 8px; padding-right: 8px; }
 /* ---------- treasures Buddy brings home ---------- */
@@ -1377,7 +1394,6 @@ img.buddy { -webkit-user-select: none; user-select: none; -webkit-user-drag: non
 .pet-nudge .row:first-child { gap: 10px; align-items: center; }
 .pet-nudge b { display: block; font-size: 15px; }
 .pn-cat { flex: none; width: 72px; height: 72px; overflow: visible; }
-.pn-cat .pet-fx.cloud { top: -10%; }
 .pn-acts { margin-top: 10px; gap: 8px; }
 .pet-nudge.lvl-2 { background: linear-gradient(135deg, var(--surface), #e9ecf8); }
 .pet-nudge.lvl-3 { background: linear-gradient(135deg, #e3e6f3, #cfd4ea); }

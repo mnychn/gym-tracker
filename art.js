@@ -108,6 +108,41 @@
     const name = MASCOT[pose] ? pose : ALIAS[pose] || 'curl';
     return `<img class="buddy pose-${name}" data-pose="${name}" data-gold="${gold ? 1 : ''}" src="mascot/${MASCOT[name]}.webp" width="${size}" height="${size}" alt="" draggable="false">`;
   };
+  /* Treasures Buddy brings home: black line art with one colour pop each; shiny ones sparkle. */
+  const O = `stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+  const GOLD = '#f9c23c', GOLD2 = '#e0950a', SPK = '#f7b52b';
+  const ring = (n, r1, r2, cx = 32, cy = 32) => Array.from({ length: n * 2 }, (_, i) => {
+    const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? r2 : r1;
+    return `${i ? 'L' : 'M'}${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+  }).join(' ') + 'Z';
+  const TREASURE = {
+    leaf: `<path d="M12 52 C10 28 26 12 52 10 C54 36 38 52 12 52Z" fill="#f7a259" ${O}/><path d="M12 52 L40 22 M24 40 l-2 -10 M31 33 l9 1" fill="none" ${O}/>`,
+    pebble: `<path d="M9 40 C9 27 23 18 36 20 C50 22 57 32 55 42 C53 51 40 55 28 53 C16 51 9 47 9 40Z" fill="#dcdcdc" ${O}/><path d="M21 31 q6 -5 13 -4" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
+    feather: `<path d="M48 10 C58 24 46 44 22 47 C20 32 31 17 48 10Z" fill="#e8e8e8" ${O}/><path d="M12 56 L46 14 M30 34 l-8 -3 M36 27 l-6 -5 M30 34 l7 4 M37 26 l6 4" fill="none" ${O}/>`,
+    flower: `<path d="M32 60 V36 M32 50 q-8 -2 -11 -8" fill="none" ${O}/><circle cx="32" cy="22" r="15" fill="#fff" ${O}/>
+      <path d="${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return `M${(32 + Math.cos(a) * 7).toFixed(1)} ${(22 + Math.sin(a) * 7).toFixed(1)} L${(32 + Math.cos(a) * 13).toFixed(1)} ${(22 + Math.sin(a) * 13).toFixed(1)}`; }).join(' ')}" stroke="${OUT}" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="32" cy="22" r="5" fill="#ffd24d" ${O}/>`,
+    acorn: `<path d="M20 30 C20 46 26 57 32 57 C38 57 44 46 44 30Z" fill="#f0c08a" ${O}/><path d="M15 31 C15 20 23 15 32 15 C41 15 49 20 49 31Z" fill="#b5773f" ${O}/><path d="M32 15 q2 -6 7 -8" fill="none" ${O}/><path d="M22 24 h20 M20 28 h24" stroke="#7a4c22" stroke-width="1.6"/>`,
+    sock: `<path d="M23 7 H41 V33 L52 42 C57 47 53 57 46 55 L25 47 C21 45 23 40 23 36Z" fill="#fff" ${O}/><path d="M23 13 H41 M23 19 H41" stroke="#f2557a" stroke-width="3.5"/>`,
+    hairtie: `<circle cx="32" cy="32" r="18" fill="none" stroke="${OUT}" stroke-width="14"/><circle cx="32" cy="32" r="18" fill="none" stroke="#a685fb" stroke-width="9"/>
+      <path d="M32 14 v0 M50 32 v0 M32 50 v0 M14 32 v0 M45 19 v0 M45 45 v0 M19 45 v0 M19 19 v0" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    cap: `<path d="${ring(14, 24, 20)}" fill="#f2557a" ${O}/><circle cx="32" cy="32" r="14" fill="#fff" ${O}/><path d="M26 30 q6 -6 12 0" fill="none" ${O}/>`,
+    sweatband: `<rect x="9" y="19" width="46" height="26" rx="13" fill="#fff" ${O}/><path d="M11 28 H53 M11 36 H53" stroke="#4b9ef5" stroke-width="3.5"/>`,
+    ribbon: `<path d="M31 34 L22 56 L28 52 L32 58 L35 35Z M33 34 L42 56 L36 52 L32 58Z" fill="#f2557a" ${O}/>
+      <path d="M32 30 C22 16 7 19 9 30 C11 41 24 38 32 30Z M32 30 C42 16 57 19 55 30 C53 41 40 38 32 30Z" fill="#f2557a" ${O}/><circle cx="32" cy="31" r="5" fill="#f2557a" ${O}/>`,
+    bead: `<path d="M6 32 H14 M50 32 H58" fill="none" ${O}/><circle cx="32" cy="32" r="18" fill="#22a55a" ${O}/><circle cx="32" cy="32" r="5" fill="#fff" ${O}/><path d="M21 24 q4 -6 10 -7" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+    yarn: `<path d="M44 46 C52 52 56 56 60 52" fill="none" ${O}/><circle cx="30" cy="32" r="20" fill="#a685fb" ${O}/>
+      <path d="M14 24 C24 30 32 44 30 52 M18 16 C30 22 42 36 46 46 M28 12 C38 18 48 28 50 36 M12 36 C20 38 26 46 24 52" fill="none" stroke="${OUT}" stroke-width="1.8" stroke-linecap="round"/>`,
+    bell: `<path d="M32 6 v6" fill="none" ${O}/><path d="M14 44 C18 40 18 34 18 28 C18 19 24 12 32 12 C40 12 46 19 46 28 C46 34 46 40 50 44Z" fill="${SPK}" ${O}/>
+      <path d="M12 44 H52" fill="none" ${O}/><circle cx="32" cy="50" r="5" fill="${SPK}" ${O}/><path d="M24 22 q3 -5 8 -6" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+    goldfish: `<path d="M8 32 C16 18 36 16 46 32 C36 48 16 46 8 32Z" fill="${GOLD}" ${O}/><path d="M46 32 L58 22 L56 32 L58 42Z" fill="${GOLD2}" ${O}/>
+      <circle cx="18" cy="29" r="2.4" fill="${OUT}"/><path d="M26 24 q6 8 0 16 M33 24 q6 8 0 16" fill="none" stroke="${GOLD2}" stroke-width="2"/>${sparkle(14, 12, 5, SPK)}${sparkle(52, 52, 4, SPK)}`,
+    crown: `<path d="M10 46 L8 20 L22 32 L32 14 L42 32 L56 20 L54 46Z" fill="${GOLD}" ${O}/><rect x="10" y="46" width="44" height="8" rx="3" fill="${GOLD2}" ${O}/>
+      <circle cx="32" cy="36" r="4" fill="#f2557a" ${O}/><circle cx="20" cy="40" r="3" fill="#4b9ef5" ${O}/><circle cx="44" cy="40" r="3" fill="#22a55a" ${O}/>${sparkle(54, 10, 5, SPK)}`,
+    star: `<path d="${ring(5, 24, 10, 34, 34)}" fill="${GOLD}" ${O}/><path d="M28 32 v0 M40 32 v0" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/><path d="M30 39 q4 3 8 0" fill="none" stroke="${OUT}" stroke-width="2" stroke-linecap="round"/>
+      ${sparkle(9, 10, 5, SPK)}${sparkle(14, 26, 3, SPK)}`,
+  };
+  A.treasure = (id, s = 40, label) => svg(TREASURE[id] || TREASURE.pebble, s, label);
   /** Swap Buddy for its new state and give it a little "pump" bounce. */
   A.buddySet = (el) => {
     if (!el || !el.parentNode) return;

@@ -1296,35 +1296,92 @@ img.buddy { -webkit-user-select: none; user-select: none; -webkit-user-drag: non
 /* room for the running cat above the jog track */
 .road { margin-top: 44px; }
 
-/* ---------- scratch cards (replaced the medal shelf) ---------- */
-.quest .scratch { margin: 8px 14px 16px; }
-.scratch { position: relative; border-radius: 20px; overflow: hidden; min-height: 132px; box-shadow: 0 6px 18px rgba(60,40,140,.10); }
-.sc-face { display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 8px; min-height: 132px; box-sizing: border-box; background: var(--surface-2); }
-.sc-face.tone-lav { background: linear-gradient(135deg, #efe8ff, #e2d6ff); }
-.sc-face.tone-peach { background: linear-gradient(135deg, #fff1e4, #ffdcc4); }
-.sc-face.tone-mint { background: linear-gradient(135deg, #e5f8ee, #ccf0dc); }
-.sc-face.tone-sky { background: linear-gradient(135deg, #e6f2ff, #cfe4ff); }
-.sc-face.tone-pink { background: linear-gradient(135deg, #ffe9f0, #ffd3e0); }
-.sc-face.gold, .sc-face.tone-gold { background: linear-gradient(135deg, #fff6d8, #ffe08a 55%, #ffd1e6); box-shadow: inset 0 0 0 2px #f2c14e; }
-.sc-pic { flex: none; width: 96px; display: grid; place-items: center; }
-.sc-pic img { width: 92px; height: 92px; object-fit: contain; user-select: none; -webkit-user-select: none; pointer-events: none; }
-.sc-txt { min-width: 0; color: #2a2346; }
-.sc-kind { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6a3de8; }
-.sc-face.gold .sc-kind { color: #b7791f; }
-.sc-title { font-size: 18px; font-weight: 800; line-height: 1.2; margin: 2px 0 4px; }
-.sc-body { font-size: 13.5px; line-height: 1.35; color: #4a4466; }
-canvas.sc-foil { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .45s; }
-canvas.sc-foil.gone { opacity: 0; }
-.sc-skip { position: absolute; right: 10px; bottom: 8px; border: 0; border-radius: 99px; padding: 4px 10px; font: inherit; font-size: 11px; font-weight: 700; color: #fff; background: rgba(255,255,255,.22); }
-.scratch.done .sc-face { animation: sc-pop .5s cubic-bezier(.2,1.5,.4,1); }
-@keyframes sc-pop { from { transform: scale(.94); } to { transform: none; } }
-.scratch.locked { box-shadow: none; }
-.sc-foil-static { min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; padding: 12px;
-  background: repeating-linear-gradient(135deg, var(--surface-2) 0 14px, color-mix(in srgb, var(--surface-2) 70%, var(--line)) 14px 28px); border: 2px dashed var(--line); border-radius: 20px; color: var(--text-2); font-size: 13px; }
-.sc-foil-static b { font-size: 15px; color: var(--text); }
-.sc-lock { width: 64px; height: 64px; object-fit: contain; margin-bottom: 2px; opacity: .9; }
-.sc-album { display: grid; gap: 12px; margin-top: 12px; }
-.sc-al .sc-date { font-size: 12px; font-weight: 700; color: var(--text-3); margin: 0 0 4px 4px; }
-.sc-al .scratch { min-height: 0; }
-@media (prefers-reduced-motion: reduce) { .scratch.done .sc-face { animation: none; } }
+/* ---------- Buddy's mood (tamagotchi: moving feeds the cat) ---------- */
+:root { --pet-heart: #f2557a; --pet-empty: #e7e4f3; --pet-bowl: #8f86c9; --pet-food: #f7a259; --pet-food-2: #ffd24d; --cloud: #9aa3bd; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pet-heart: #ff6f92; --pet-empty: #3a3456; --pet-bowl: #a99ff0; --cloud: #7c84a0; } }
+:root[data-theme="dark"] { --pet-heart: #ff6f92; --pet-empty: #3a3456; --pet-bowl: #a99ff0; --cloud: #7c84a0; }
+.pet-wrap { position: relative; display: inline-block; line-height: 0; }
+.pet-tint { position: absolute; inset: 0; pointer-events: none; background: #4d5f9e; mix-blend-mode: multiply; opacity: .32;
+  -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+.pet-wrap.mood-sad .pet-tint { opacity: .5; background: #3d4a80; }
+.pet-wrap.mood-gloomy, .pet-wrap.mood-sad { transform-origin: 50% 100%; }
+.pet-wrap.mood-gloomy { transform: translateY(4px) scale(.96); }
+.pet-wrap.mood-sad { transform: translateY(10px) scale(.9); }
+.pet-fx { position: absolute; pointer-events: none; }
+.pet-fx.cloud { left: 22%; top: -14%; width: 56%; }
+.pet-fx.cloud svg { width: 100%; height: auto; display: block; animation: pet-drift 5s ease-in-out infinite; }
+.mood-sad .pet-fx.cloud svg path { fill: #6d7591; }
+.pet-fx .rain { position: absolute; left: 18%; right: 18%; top: 55%; height: 60px; }
+.pet-fx .rain i { position: absolute; top: 0; width: 3px; height: 10px; border-radius: 3px; background: #8fb4ff; opacity: 0; animation: pet-rain 1.1s linear infinite; }
+.pet-fx .rain i:nth-child(1) { left: 5%; } .pet-fx .rain i:nth-child(2) { left: 35%; animation-delay: .35s; }
+.pet-fx .rain i:nth-child(3) { left: 65%; animation-delay: .7s; } .pet-fx .rain i:nth-child(4) { left: 92%; animation-delay: .2s; }
+.pet-fx.hearts { right: 4%; top: 2%; width: 30%; height: 60%; }
+.pet-fx.hearts i { position: absolute; bottom: 0; left: calc(var(--i) * 32%); opacity: 0; animation: pet-heart 2.6s ease-out infinite; animation-delay: calc(var(--i) * .85s); }
+.pet-fx.hearts svg path:first-child { fill: transparent; }
+@keyframes pet-drift { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes pet-rain { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(56px); opacity: 0; } }
+@keyframes pet-heart { 0% { transform: translateY(0) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-70px) scale(1.15); opacity: 0; } }
+/* pokes move the whole wrapper so the tint and cloud stay on the cat */
+.buddy-btn .pet-wrap .buddy { animation: none !important; }
+.r-jump .pet-wrap { animation: bd-jump .7s cubic-bezier(.3,1.5,.5,1); }
+.r-wiggle .pet-wrap, .r-flex .pet-wrap { animation: bd-wiggle .7s ease-in-out; }
+.r-spin .pet-wrap { animation: bd-spin .8s cubic-bezier(.3,1.3,.5,1); }
+/* the quest header turns stormy when Buddy is down */
+.quest .q-hero.mood-gloomy { background: linear-gradient(135deg, #4b4f85 0%, #6a6fa3 50%, #8f94bf 100%) !important; box-shadow: 0 14px 30px rgba(60,64,120,.25); }
+.quest .q-hero.mood-sad { background: linear-gradient(135deg, #2f3452 0%, #474d70 50%, #63698c 100%) !important; box-shadow: 0 14px 30px rgba(30,34,60,.3); }
+/* mood panel */
+.quest .pet { margin: 8px 14px 16px; }
+.pet { background: var(--surface); border-radius: 20px; padding: 14px 16px; box-shadow: 0 6px 18px rgba(60,40,140,.08); }
+.pet-top { align-items: baseline; gap: 8px; }
+.pet-name { font-size: 18px; font-weight: 800; }
+.pet.mood-ecstatic .pet-name { color: var(--pink); } .pet.mood-happy .pet-name { color: var(--accent); }
+.pet.mood-gloomy .pet-name, .pet.mood-sad .pet-name { color: var(--text-2); }
+.pet-score { font-weight: 700; color: var(--text-2); font-size: 14px; }
+.pet-trend { font-size: 12px; font-weight: 700; } .pet-trend.up { color: var(--ok-ink, var(--good)); } .pet-trend.down { color: var(--warn); }
+.pet-hearts { display: flex; gap: 2px; margin: 6px 0 10px; }
+.pet-hearts svg { width: 26px; height: 26px; }
+.pet.mood-ecstatic .pet-hearts svg { animation: pet-beat 1.4s ease-in-out infinite; }
+@keyframes pet-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } }
+.pet-bowls { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.pet-bowl { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .55; }
+.pet-bowl.fed { opacity: 1; }
+.pet-bowl small { font-size: 11px; font-weight: 700; color: var(--text-3); }
+.pet-bowl.today small { color: var(--text); }
+.pet-bowl.today:not(.fed) svg { animation: pet-beg 1.6s ease-in-out infinite; }
+@keyframes pet-beg { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.pet-tip { margin-top: 10px; color: var(--text-2); line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) {
+  .pet-fx.cloud svg, .pet-fx .rain i, .pet-fx.hearts i, .pet.mood-ecstatic .pet-hearts svg, .pet-bowl.today:not(.fed) svg, .buddy-btn .pet-wrap { animation: none !important; }
+  .pet-fx .rain i { opacity: .7; } .pet-fx.hearts i { opacity: 1; }
+}
 .q-shelf-l .lbl { white-space: nowrap; } .q-shelf-l .btn.sm { padding-left: 8px; padding-right: 8px; }
+/* ---------- treasures Buddy brings home ---------- */
+.t-shelf { display: flex; gap: 8px; align-items: center; width: calc(100% - 28px); margin: 8px 14px 16px; padding: 12px 14px; min-height: 68px; border: 0; border-radius: 20px;
+  background: var(--surface); box-shadow: 0 6px 18px rgba(60,40,140,.08); text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden; }
+.t-item { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--surface-2); }
+.t-item.r-rare { background: #e6f0ff; } .t-item.r-shiny { background: linear-gradient(135deg, #fff6d8, #ffe08a); box-shadow: inset 0 0 0 2px #f2c14e; }
+.t-album { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.t-card { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 12px 8px; border-radius: 18px; background: var(--surface-2); }
+.t-card.r-rare { background: #e6f0ff; } .t-card.r-shiny { background: linear-gradient(135deg, #fff6d8, #ffe08a 60%, #ffd1e6); }
+.t-card b { font-size: 14px; margin-top: 4px; color: #2a2346; } .t-card.r-common b { color: var(--text); }
+.t-card.r-rare .small, .t-card.r-shiny .small { color: #4a4466; }
+.t-card.locked { background: var(--surface-2); } .t-card.locked b { color: var(--text-3); }
+.t-card.locked .t-pic svg { filter: brightness(0); opacity: .14; }
+:root[data-theme="dark"] .t-card.locked .t-pic svg { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-card.locked .t-pic svg { filter: brightness(0) invert(1); } }
+.sp-treasure { display: inline-grid; place-items: center; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #fff 55%, transparent 72%); }
+.sp-treasure.r-shiny { background: radial-gradient(circle, #fff6d8 45%, #ffe08a88 62%, transparent 74%); animation: t-glow 1.6s ease-in-out infinite; }
+@keyframes t-glow { 50% { filter: drop-shadow(0 0 14px #f9c23c); } }
+/* ---------- nudge: Buddy lets you know ---------- */
+.pet-nudge { padding: 12px 14px; background: var(--surface); }
+.pet-nudge .row:first-child { gap: 10px; align-items: center; }
+.pet-nudge b { display: block; font-size: 15px; }
+.pn-cat { flex: none; width: 72px; height: 72px; overflow: visible; }
+.pn-cat .pet-fx.cloud { top: -10%; }
+.pn-acts { margin-top: 10px; gap: 8px; }
+.pet-nudge.lvl-2 { background: linear-gradient(135deg, var(--surface), #e9ecf8); }
+.pet-nudge.lvl-3 { background: linear-gradient(135deg, #e3e6f3, #cfd4ea); }
+:root[data-theme="dark"] .pet-nudge.lvl-2, :root[data-theme="dark"] .pet-nudge.lvl-3 { background: linear-gradient(135deg, var(--surface), #2a2f48); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pet-nudge.lvl-2, :root:not([data-theme="light"]) .pet-nudge.lvl-3 { background: linear-gradient(135deg, var(--surface), #2a2f48); } }
+.pet-nudge.lvl-3 .pn-cat { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sp-treasure.r-shiny { animation: none; } }

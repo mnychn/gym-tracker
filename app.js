@@ -85,7 +85,7 @@ function defaults() {
     scans: [],
     moods: {},
     moodTags: [],
-    scratch: {},
+    treasures: [],
     active: null,
     rest: null,
   };
@@ -100,7 +100,7 @@ function migrate(d) {
   if (!Array.isArray(d.scans)) d.scans = [];
   if (!d.moods || typeof d.moods !== 'object' || Array.isArray(d.moods)) d.moods = {};
   if (!Array.isArray(d.moodTags)) d.moodTags = [];
-  if (!d.scratch || typeof d.scratch !== 'object' || Array.isArray(d.scratch)) d.scratch = {};
+  if (!Array.isArray(d.treasures)) d.treasures = [];
   d.moodTags = d.moodTags.map((x) => (typeof x === 'string' ? { t: x, g: 'day' } : x)).filter((x) => x && x.t);
   d.goals = { ...GOAL_DEFAULTS, ...(d.goals || {}) };
   if ((d.goalsV || 1) < 2) { d.goals.sessions = 3; d.goals.scanDays = 30; d.goalsV = 2; } // 3 lifting sessions/week, monthly scans
@@ -899,7 +899,7 @@ async function pasteFromWatch() {
 function watchPasteBox(msg) {
   openModal(`<div class="row"><h3 class="grow">Paste from Watch</h3><button class="icon-btn" data-act="m:close" aria-label="Close">${ICON.close}</button></div>
     ${msg ? `<p class="small muted">${msg}</p>` : ''}
-    <p class="small muted">Run the <b>Gym Log workout</b> Shortcut (it runs by itself when an Apple Watch workout ends), then paste here.</p>
+    <p class="small muted">Run the <b>Swole Cat workout</b> Shortcut (it runs by itself when an Apple Watch workout ends), then paste here.</p>
     <textarea class="field" id="w-text" rows="6" style="height:auto;padding:10px" placeholder="GYMLOG&#10;type: Running&#10;duration: 50 min&#10;distance: 6.2 km"></textarea>
     <div class="actions"><button class="btn" data-act="m:help">Set up</button><button class="btn primary" data-act="m:go">Continue</button></div>`,
   {
@@ -974,7 +974,7 @@ function watchSetup() {
     <p class="small muted">Web apps can’t read Apple Health directly, so a free Shortcut copies each finished watch workout and you paste it here with one tap. Do this once on your iPhone.</p>
     <div class="section-title">1 · Build the Shortcut</div>
     <ol class="guide-list">
-      ${step(1, 'Open <b>Shortcuts</b> → <b>+</b>. Name it <b>Gym Log workout</b>.')}
+      ${step(1, 'Open <b>Shortcuts</b> → <b>+</b>. Name it <b>Swole Cat workout</b>.')}
       ${step(2, 'Add <b>Find Health Samples</b>. Set: Type is <b>Workouts</b> · Sort by <b>Start Date</b> · Order <b>Latest First</b> · Limit <b>1</b>.')}
       ${step(3, 'Add <b>Text</b> and type the lines below. For each <i>[ ]</i>, tap <b>Health Samples</b> from the variable bar, tap it again, and pick that detail. For Start/End Date, also set Date Format to <b>ISO 8601</b> with time.')}
     </ol>
@@ -991,10 +991,10 @@ duration: [Duration]</pre>
     <ol class="guide-list">
       ${step(1, 'Shortcuts → <b>Automation</b> → <b>+</b> → <b>Apple Watch Workout</b>.')}
       ${step(2, 'Workout Type: <b>Any</b> · When Workout: <b>Ends</b> → <b>Run Immediately</b>.')}
-      ${step(3, 'Next → choose <b>Gym Log workout</b>.')}
+      ${step(3, 'Next → choose <b>Swole Cat workout</b>.')}
     </ol>
     <div class="section-title">3 · After each workout</div>
-    <p class="small muted">Open Swole Cat → tap <b>From Watch</b> on the Weekly quest card (or the <b>+</b> button → <b>From Watch</b>) → <b>Paste</b> → check it → <b>Save</b>. Runs add to your jogging stars, classes are logged as a bonus class, and strength workouts attach calories and heart rate to that day’s Gym Log session.</p>
+    <p class="small muted">Open Swole Cat → tap the <b>+</b> button → <b>From Watch</b> (or <b>Paste from Watch</b> while logging a workout) → check it → <b>Save</b>. Runs add to your jogging stars, classes are logged as a bonus class, and strength workouts attach calories and heart rate to that day’s Swole Cat session.</p>
     <p class="small muted"><b>Optional extras:</b> add more lines such as <i>distance: …</i>, <i>energy: …</i> or <i>heart rate: …</i> if you can pick them in your iOS version. If “Workouts” isn’t in the Type list, use <i>type: Running</i> and <i>duration: [Ask for Input]</i> instead.</p>
     <div class="actions"><button class="btn primary" data-act="m:close">Done</button></div>`,
   { close: closeModal });
@@ -1059,216 +1059,199 @@ function jogRoad(w, st) {
     </div>
     <div class="jogscale">${flags.map((m) => `<span style="left:${X(m)}%">${m % 60 ? `${Math.round(m)}m` : `${m / 60}h`}</span>`).join('')}</div>`;
 }
-// ---------------------------------------------------------------- scratch cards (one per workout day, never repeats)
-const SCRATCH_KINDS = {
-  treat: ['Treat ticket', 'water'], fact: ['Body fact', 'press'], cat: ['Cat fact', 'nap'], cheer: ['Note from Buddy', 'curl'],
-  quest: ['Side quest', 'jumprope'], fortune: ['Gym fortune', 'boxing'],
-};
-const SCRATCH_POOL = [
-  ['treat', 'Mango sticky rice', 'Redeem for one mango sticky rice. Earned it, no guilt.'],
-  ['treat', 'Bubble tea', 'One bubble tea, your sweetness level, zero guilt.'],
-  ['treat', 'Lie-in pass', 'Good for 20 extra minutes in bed on a day you choose.'],
-  ['treat', 'Thai massage', 'Your muscles have asked for a massage. Book one this week.'],
-  ['treat', 'Comfort episode', 'One episode of your comfort show, feet up, phone down.'],
-  ['treat', 'Fancy coffee', 'The nice coffee, from the nice place. Take your time.'],
-  ['treat', 'Long hot shower', 'The good shower gel, the hot water, no rushing.'],
-  ['treat', 'Face mask night', 'Sheet mask, cosy clothes, early night.'],
-  ['treat', 'Skip a chore', 'Pick one chore and simply… don’t. Today it can wait.'],
-  ['treat', 'Fresh flowers', 'Buy yourself a small bunch of flowers for your desk.'],
-  ['treat', 'New playlist', 'Make a new gym playlist — first song is your victory song.'],
-  ['treat', 'Nap token', 'One guilt-free nap, any length, any day this week.'],
-  ['treat', 'Snack of choice', 'Your favourite snack, eaten slowly and enjoyed.'],
-  ['treat', 'Gym gear', 'Put a little something on your gym wishlist — socks, a hair tie, a bottle.'],
-  ['treat', 'Early night', 'Tonight: lights out 30 minutes early. Muscles grow while you sleep.'],
-  ['treat', 'Fruit platter', 'Cut up a whole plate of your favourite fruit and share it with no one.'],
-  ['fact', 'Built while you sleep', 'Most growth hormone is released in deep sleep — that’s when muscle repairs.'],
-  ['fact', 'Still working', 'After a weights session, muscle-building stays switched up for 24–48 hours.'],
-  ['fact', 'Brain gains', 'Early strength gains are mostly your brain learning to use more muscle fibres.'],
-  ['fact', 'Muscle memory', 'Muscle keeps extra nuclei from training, so strength comes back faster after a break.'],
-  ['fact', 'Biggest muscle', 'Your glutes are the largest muscle in your body. Every squat counts.'],
-  ['fact', 'Tiniest muscle', 'The smallest skeletal muscle, the stapedius, is in your ear and steadies a tiny bone.'],
-  ['fact', '600+ muscles', 'You have over 600 skeletal muscles. You trained a good chunk of them today.'],
-  ['fact', 'Stronger bones', 'Lifting weights makes bones denser — a long-term gift to future you.'],
-  ['fact', 'Muscle is busy', 'Muscle burns about three times more energy at rest than the same weight of fat.'],
-  ['fact', 'Tireless heart', 'Your heart is a muscle that beats about 100,000 times a day.'],
-  ['fact', 'Mostly water', 'Muscle is around 75% water — sip some now and say thanks.'],
-  ['fact', 'Brain fertiliser', 'Exercise boosts BDNF, a protein that helps brain cells grow and connect.'],
-  ['fact', 'Runner’s high', 'That post-run glow comes partly from endocannabinoids, not just endorphins.'],
-  ['fact', 'Strong grip', 'Grip strength is one of the best signs of healthy ageing. Hold on tight!'],
-  ['fact', 'After-dinner walk', 'A short walk after a meal helps smooth out blood-sugar spikes.'],
-  ['fact', 'Mood lift', 'Even one workout can lift mood and ease anxiety for hours afterwards.'],
-  ['fact', 'Sleep better', 'Regular exercise helps you fall asleep faster and sleep more deeply.'],
-  ['fact', 'Same gains', 'Women gain strength at a similar rate to men, relative to where they start.'],
-  ['cat', 'Professional napper', 'Cats sleep 12–16 hours a day. Buddy calls it “recovery”.'],
-  ['cat', 'A clowder', 'A group of cats is called a clowder. A group of gym cats is a swole-der.'],
-  ['cat', 'Ear workout', 'Cats have 32 muscles in each ear and can turn them 180°.'],
-  ['cat', 'Big jumps', 'A cat can jump about five to six times its body length.'],
-  ['cat', 'Purr power', 'A cat’s purr hums at around 25–150 Hz.'],
-  ['cat', 'Camel walk', 'Cats walk like camels and giraffes: both right legs, then both left.'],
-  ['cat', 'No sweet tooth', 'Cats can’t taste sweetness at all. More mango for you.'],
-  ['cat', 'Nose print', 'Every cat’s nose print is unique, like a fingerprint.'],
-  ['cat', 'Third eyelid', 'Cats have a third eyelid that sweeps across to protect the eye.'],
-  ['cat', 'Slow blink', 'A slow blink at a cat says “I trust you”. Try one at Buddy.'],
-  ['cat', 'Sweaty paws', 'Cats sweat through their paw pads — gym cats leave little prints.'],
-  ['cat', 'Speedy', 'A house cat can sprint at around 48 km/h for short bursts.'],
-  ['cat', 'Extra bones', 'Cats have about 230 bones; people have 206.'],
-  ['cat', 'Whisker ruler', 'A cat’s whiskers are about as wide as its body — a built-in tape measure.'],
-  ['cat', 'Self-care queen', 'Cats spend up to half their waking hours grooming. Rest is training too.'],
-  ['cat', 'Tiny purrs', 'Kittens can purr within their first week of life.'],
-  ['cheer', 'You showed up', 'Showing up is the hardest rep. You did it today.'],
-  ['cheer', 'Future you says thanks', 'Somewhere next year, a stronger you is grateful for today.'],
-  ['cheer', 'Proud of you', 'Buddy saw that. Buddy is very proud. Buddy is doing a little dance.'],
-  ['cheer', 'Consistency queen', 'It’s not one big workout — it’s days like today, stacked up.'],
-  ['cheer', 'Strong is a feeling', 'Notice how you feel right now. That’s what you’re building.'],
-  ['cheer', 'Quietly brave', 'Every set you didn’t want to start and did anyway — that’s courage.'],
-  ['cheer', 'One more brick', 'Today was one more brick in a very nice house.'],
-  ['cheer', 'Glow mode', 'Post-workout glow detected. Looking good.'],
-  ['cheer', 'Small wins', 'Small wins every day become the big win nobody saw coming.'],
-  ['cheer', 'Your pace', 'No race, no rush. Your pace is the right pace.'],
-  ['cheer', 'Rest counts', 'Rest well tonight — it’s part of the plan, not a break from it.'],
-  ['cheer', 'Paws up', 'High five from Buddy. Well, a high paw.'],
-  ['cheer', 'Unstoppable-ish', 'Not perfect, still going. That’s the secret.'],
-  ['cheer', 'Main character', 'Main-character energy: walked in, trained, walked out stronger.'],
-  ['cheer', 'Good choice', 'Out of everything you could have done today, you chose you.'],
-  ['quest', 'Water first', 'Tomorrow: a glass of water before your first coffee.'],
-  ['quest', 'Stair climber', 'Tomorrow: take the stairs once instead of the lift.'],
-  ['quest', 'Kettle squats', 'Next time the kettle boils: 10 slow squats.'],
-  ['quest', 'Hip opener', 'Before bed: two minutes of hip stretches.'],
-  ['quest', 'Gym selfie', 'Send a friend a gym selfie. Bragging is allowed.'],
-  ['quest', 'Evening stroll', 'Tonight or tomorrow: a 10-minute walk after dinner.'],
-  ['quest', 'Chorus plank', 'Hold a plank for one chorus of a song you love.'],
-  ['quest', 'Protein breakfast', 'Tomorrow: add some protein to breakfast — eggs, yoghurt or tofu.'],
-  ['quest', 'Posture check', 'Next time you sit down: shoulders back, chin tucked, three deep breaths.'],
-  ['quest', 'Sunshine', 'Get ten minutes of daylight tomorrow morning.'],
-  ['quest', 'Phone-free meal', 'Eat one meal tomorrow without your phone.'],
-  ['quest', 'Calf raises', 'While brushing your teeth: 20 calf raises.'],
-  ['quest', 'Thank your body', 'Name one thing your body did well today.'],
-  ['quest', 'Prep your bag', 'Pack your gym bag tonight so tomorrow-you has no excuses.'],
-  ['quest', 'Wall sit', 'Do a 30-second wall sit before your next shower.'],
-  ['quest', 'Deep breaths', 'Five slow breaths, four counts in, six counts out.'],
-  ['fortune', 'A PR approaches', 'A personal record is closer than you think.'],
-  ['fortune', 'Lucky set', 'Your third set next time will feel surprisingly easy.'],
-  ['fortune', 'Stronger soon', 'Within a month, something heavy will feel light.'],
-  ['fortune', 'Great sleep ahead', 'A deep, delicious sleep is in your near future.'],
-  ['fortune', 'Compliment incoming', 'Someone will notice you look strong. Say thank you.'],
-  ['fortune', 'Good news', 'The stars, and Buddy, predict a good week.'],
-  ['fortune', 'Energy rising', 'Your energy is on the up. Ride the wave.'],
-  ['fortune', 'New favourite', 'You’ll find a new favourite exercise soon.'],
-  ['fortune', 'Smooth sailing', 'Tomorrow’s workout will flow better than expected.'],
-  ['fortune', 'Golden week', 'A gold medal week is waiting for you.'],
-  ['fortune', 'Strong arms', 'Jars everywhere fear you. Soon they will open with ease.'],
-  ['fortune', 'Lucky number', 'Your lucky rep count this week is 8.'],
+// ---------------------------------------------------------------- Buddy's happiness (a tamagotchi you feed by moving)
+// Worked out from the workout history, so it needs no daily check-in and survives export/import.
+// Every day you move feeds Buddy (more on streaks); every day you don't, Buddy gets a little sadder than the day before.
+// Gains stop at 84 ("Happy") until you hit a weekly goal — only goals make Buddy "Over the moon".
+const PET = { start: 50, cap: 84, feed: 10, streakStep: 2, streakMax: 5, extra: 3, hungerStep: 3, hungerMax: 15, goal: 15, gold: 10, window: 120 };
+const PET_TIERS = [
+  { k: 'ecstatic', min: 85, name: 'Over the moon' },
+  { k: 'happy', min: 65, name: 'Happy' },
+  { k: 'okay', min: 45, name: 'Okay' },
+  { k: 'gloomy', min: 25, name: 'Gloomy' },
+  { k: 'sad', min: 0, name: 'Sad' },
 ];
-const SCRATCH_POSES = ['curl', 'press', 'row', 'bench', 'legpress', 'boxing', 'jumprope', 'treadmill', 'water', 'nap'];
-const SCRATCH_TONES = ['lav', 'peach', 'mint', 'sky', 'pink'];
-/** A fixed shuffle so cards come in a mixed order; ids are the pool index so new cards can be added later. */
-const SCRATCH_ORDER = (() => {
-  let a = 20260611; const rnd = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const o = SCRATCH_POOL.map((_, i) => i);
-  for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
-  return o;
-})();
-const todayKey = () => isoDay(new Date());
-const workedOutOn = (key) => db.sessions.some((s) => isoDay(new Date(s.date)) === key);
-function scratchCardData(id) {
-  if (id >= 0 && SCRATCH_POOL[id]) {
-    const [kind, title, body] = SCRATCH_POOL[id];
-    const n = SCRATCH_ORDER.indexOf(id);
-    return { id, kind, label: SCRATCH_KINDS[kind][0], title, body, pose: n % 3 === 0 ? SCRATCH_KINDS[kind][1] : SCRATCH_POSES[(n * 7) % SCRATCH_POSES.length], tone: SCRATCH_TONES[n % SCRATCH_TONES.length], gold: n % 9 === 4 };
+const petTier = (score) => PET_TIERS.find((t) => score >= t.min);
+function petState() {
+  const g = db.goals, today = dayStart(new Date());
+  const byDay = new Map(); // dayStart → { n, gym, jog }
+  let first = Infinity;
+  db.sessions.forEach((s) => {
+    const d = dayStart(new Date(s.date)); if (d > today) return;
+    const k = kindOf(s), x = byDay.get(d) || { n: 0, gym: 0, jog: 0 };
+    x.n += 1; if (k === 'pt' || k === 'self') x.gym += 1; x.jog += jogSecs(s) / 60;
+    byDay.set(d, x); first = Math.min(first, d);
+  });
+  const from = new Date(Math.max(isFinite(first) ? first : today, today - PET.window * 864e5));
+  let score = PET.start, fed = 0, hungry = 0, week = null, run = null;
+  const days = [];
+  for (const d = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12); dayStart(d) <= today; d.setDate(d.getDate() + 1)) {
+    const t = dayStart(d), ws = weekStartOf(d), x = byDay.get(t);
+    if (ws !== week) { week = ws; run = { gym: 0, jog: 0, lift: false, jogDone: false }; }
+    if (x) {
+      fed += 1; hungry = 0; run.gym += x.gym; run.jog += x.jog;
+      let gain = PET.feed + PET.streakStep * Math.min(fed - 1, PET.streakMax) + (x.n > 1 ? PET.extra : 0);
+      const st = weekStars({ gym: run.gym, jogMin: Math.round(run.jog) }, g);
+      const liftNow = st.lift >= st.liftMax, jogNow = st.jog >= st.jogMax;
+      if (liftNow && !run.lift) gain += PET.goal;
+      if (jogNow && !run.jogDone) gain += PET.goal;
+      if (liftNow && jogNow && !(run.lift && run.jogDone)) gain += PET.gold;
+      run.lift = liftNow; run.jogDone = jogNow;
+      score = Math.max(score, Math.min(run.lift || run.jogDone ? 100 : PET.cap, score + gain));
+    } else if (t < today) { // today isn't over yet, so it can't count against Buddy
+      fed = 0; hungry += 1;
+      score = Math.max(0, score - Math.min(PET.hungerMax, PET.hungerStep * hungry));
+    }
+    days.push({ t, score: Math.round(score), fed: !!x });
   }
-  // the whole pool is collected: numbered bonus cards keep every day unique
-  const k = -id;
-  return { id, kind: 'cheer', label: 'Bonus card', title: `Collector #${k}`, body: `You’ve scratched every card in the deck — and kept going. ${plural(SCRATCH_POOL.length + k, 'workout day')} and counting.`, pose: SCRATCH_POSES[k % SCRATCH_POSES.length], tone: 'gold', gold: true };
+  const goalWeek = !!run && week === weekStartOf(new Date()) && (run.lift || run.jogDone);
+  const s = Math.round(score), prev = days.length > 1 ? days[days.length - 2].score : s;
+  return {
+    score: s, tier: petTier(s), trend: s - prev, fedToday: byDay.has(today), streak: fed, hungry, goalWeek,
+    nextLoss: Math.min(PET.hungerMax, PET.hungerStep * (hungry + 1)),
+    days: Array.from({ length: 7 }, (_, i) => { // always the last 7 days, even before the history starts
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - 6 + i);
+      const t = dayStart(d); return days.find((y) => y.t === t) || { t, score: null, fed: false };
+    }),
+  };
 }
-/** Today's card, dealt once there's a workout logged today. */
-function scratchToday() {
-  const key = todayKey();
-  if (db.scratch[key]) return db.scratch[key];
-  if (!workedOutOn(key)) return null;
-  const used = new Set(Object.values(db.scratch).map((c) => c.id));
-  let id = SCRATCH_ORDER.find((i) => !used.has(i));
-  if (id == null) { id = -1; while (used.has(id)) id -= 1; }
-  db.scratch[key] = { id, revealed: false }; save();
-  return db.scratch[key];
+const HEART = (fill) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><defs><clipPath id="hc${fill * 10}"><rect width="${fill * 24}" height="24"/></clipPath></defs>
+  <path d="M12 20.6s-7.6-4.6-7.6-10.2a4.2 4.2 0 0 1 7.6-2.5 4.2 4.2 0 0 1 7.6 2.5c0 5.6-7.6 10.2-7.6 10.2z" fill="var(--pet-empty)"/>
+  ${fill ? `<path clip-path="url(#hc${fill * 10})" d="M12 20.6s-7.6-4.6-7.6-10.2a4.2 4.2 0 0 1 7.6-2.5 4.2 4.2 0 0 1 7.6 2.5c0 5.6-7.6 10.2-7.6 10.2z" fill="var(--pet-heart)"/>` : ''}</svg>`;
+const BOWL = (full) => `<svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true">
+  ${full ? '<ellipse cx="16" cy="11" rx="10" ry="5" fill="var(--pet-food)"/><circle cx="11" cy="9" r="2.4" fill="var(--pet-food-2)"/><circle cx="19" cy="8" r="2.6" fill="var(--pet-food-2)"/><circle cx="15" cy="7" r="2" fill="var(--pet-food)"/>' : ''}
+  <path d="M3 12h26l-2.6 7.2a3 3 0 0 1-2.8 2H8.4a3 3 0 0 1-2.8-2z" fill="${full ? 'var(--pet-bowl)' : 'none'}" stroke="var(--pet-bowl)" stroke-width="2" stroke-linejoin="round"/></svg>`;
+/** Buddy drawn in the mood it's in: busy and bouncy when happy, sitting under a rain cloud when sad. */
+function petBuddy(p, pose, size, gold) {
+  const k = p.tier.k, low = k === 'gloomy' || k === 'sad';
+  let img = ART.buddy({ gold, pose: low || k === 'okay' ? 'water' : pose, size });
+  if (low) img = img.replace('mascot/water-break.webp', 'mascot/water-break-still.webp');
+  const src = (img.match(/src="([^"]+)"/) || [])[1];
+  const fx = k === 'ecstatic'
+    ? `<span class="pet-fx hearts">${[0, 1, 2].map((i) => `<i style="--i:${i}">${HEART(1)}</i>`).join('')}</span>`
+    : low ? `<span class="pet-fx cloud"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M16 30a10 10 0 0 1 1-20 13 13 0 0 1 24-3 11 11 0 0 1 8 23z" fill="var(--cloud)"/></svg>
+        ${k === 'sad' ? '<span class="rain"><i></i><i></i><i></i><i></i></span>' : ''}</span>` : '';
+  return `<span class="pet-wrap mood-${k}">${img}${low ? `<span class="pet-tint" style="--src:url('${src}')"></span>` : ''}${fx}</span>`;
 }
-function scratchFace(c, big) {
-  return `<div class="sc-face tone-${c.tone}${c.gold ? ' gold' : ''}">
-    <div class="sc-pic">${big || c.gold ? ART.buddy({ pose: c.pose, size: big ? 120 : 92 }) : `<img src="mascot/${({ treadmill: 'treadmill-run', press: 'overhead-press', curl: 'dumbbell-curl', row: 'cable-row', jumprope: 'jump-rope', boxing: 'punching-bag', bench: 'bench-press', legpress: 'leg-press', water: 'water-break', nap: 'sleeping' })[c.pose]}-still.webp" width="92" height="92" alt="">`}</div>
-    <div class="sc-txt"><div class="sc-kind">${c.gold ? '✦ Rare · ' : ''}${c.label}</div><div class="sc-title">${esc(c.title)}</div><div class="sc-body">${esc(c.body)}</div></div></div>`;
-}
-function scratchSection() {
-  const card = scratchToday(), got = Object.values(db.scratch).filter((x) => x.revealed).length;
-  const head = `<div class="row q-shelf-l"><span class="lbl grow">Today’s scratch card</span>
-    ${got ? `<button class="btn sm ghost" data-act="scratch-album">Album · ${got}</button>` : ''}
-    <button class="btn sm ghost" data-act="week-detail" data-ws="${weekStartOf(new Date())}">This week ›</button></div>`;
-  if (!card) {
-    return `${head}<div class="scratch locked"><div class="sc-foil-static"><img class="sc-lock" src="mascot/sleeping-still.webp" width="64" height="64" alt="">
-      <b>Log a workout today</b><span>to unlock a surprise underneath</span></div></div>`;
+function petTip(p) {
+  if (p.fedToday) {
+    if (p.tier.k === 'ecstatic') return p.goalWeek ? 'You hit your goal this week — Buddy is over the moon!' : 'Still glowing from your goal — keep moving to stay here.';
+    if (p.score >= PET.cap && !p.goalWeek) return `Fed today · ${plural(p.streak, 'day')} in a row. Hit a weekly goal to make Buddy over the moon.`;
+    return `Fed today · ${plural(p.streak, 'day')} in a row. Every extra day in a row feeds Buddy a little more.`;
   }
-  const c = scratchCardData(card.id);
-  return `${head}<div class="scratch${card.revealed ? ' done' : ''}" id="scratch" data-key="${todayKey()}">${scratchFace(c)}
-    ${card.revealed ? '' : '<canvas class="sc-foil" aria-label="Scratch card — rub to reveal" role="img"></canvas><button class="sc-skip" data-act="scratch-reveal">Reveal</button>'}</div>`;
+  if (!p.hungry) return 'Buddy hasn’t eaten today — any workout, jog, class or walk feeds it.';
+  if (!p.score) return `${plural(p.hungry, 'day')} without moving — Buddy can’t get any sadder. Move today to start cheering it up.`;
+  return `${plural(p.hungry, 'day')} without moving — Buddy gets sadder every day. Move today, or tomorrow costs ♥ ${p.nextLoss}.`;
 }
-/** Paint the foil and let a finger (or mouse) rub it off. */
-function mountScratch() {
-  const box = $('#scratch'), cv = box && box.querySelector('canvas.sc-foil');
-  if (!cv) return;
-  const r = box.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.scale(dpr, dpr);
-  const W = r.width, H = r.height;
-  const grad = g.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#7c4dff'); grad.addColorStop(0.5, '#b18cff'); grad.addColorStop(1, '#f2799b');
-  g.fillStyle = grad; g.fillRect(0, 0, W, H);
-  // shimmer stripes + sparkles so it reads as foil
-  g.globalAlpha = 0.12; g.fillStyle = '#fff';
-  for (let x = -H; x < W; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 10, 0); g.lineTo(x + 10 + H, H); g.lineTo(x + H, H); g.fill(); }
-  g.globalAlpha = 0.85; g.font = '14px sans-serif';
-  let s = 7; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-  for (let i = 0; i < 26; i++) g.fillText(rnd() > 0.5 ? '✦' : '★', rnd() * W, rnd() * H);
-  g.globalAlpha = 1; g.textAlign = 'center'; g.fillStyle = '#fff';
-  g.font = '800 22px Nunito, sans-serif'; g.fillText('Scratch me!', W / 2, H / 2 - 2);
-  g.font = '700 13px Nunito, sans-serif'; g.fillText('rub to reveal today’s surprise', W / 2, H / 2 + 20);
-  g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 40;
-  let last = null, moves = 0, done = false;
-  const pt = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  const cleared = () => {
-    const d = g.getImageData(0, 0, cv.width, cv.height).data; let n = 0, t = 0;
-    for (let i = 3; i < d.length; i += 4 * 37) { t++; if (d[i] < 40) n++; }
-    return n / t;
-  };
-  const scratch = (e) => {
-    if (done) return;
-    const p = pt(e);
-    g.beginPath(); if (last) { g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); } else { g.arc(p[0], p[1], 20, 0, Math.PI * 2); g.fill(); }
-    last = p;
-    if (++moves % 6 === 0) { buzz(5); if (cleared() > 0.5) scratchReveal(); }
-  };
-  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); last = null; scratch(e); });
-  cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') scratch(e); });
-  cv.addEventListener('pointerup', () => { last = null; });
-  cv.addEventListener('pointercancel', () => { last = null; });
-  box._done = () => { done = true; };
+/** Buddy's mood panel on the Train tab: hearts, the last 7 days as food bowls, and what to do next. */
+function petSection(p) {
+  const hearts = Array.from({ length: 5 }, (_, i) => HEART(Math.max(0, Math.min(1, Math.round(((p.score - i * 20) / 20) * 2) / 2)))).join('');
+  const trend = p.trend > 0 ? `<span class="pet-trend up">▲ ${p.trend}</span>` : p.trend < 0 ? `<span class="pet-trend down">▼ ${-p.trend}</span>` : '';
+  return `<div class="row q-shelf-l"><span class="lbl grow">Buddy’s mood</span><button class="btn sm ghost" data-act="pet-ics">Daily reminder</button></div>
+    <div class="pet mood-${p.tier.k}">
+      <div class="row pet-top"><b class="pet-name grow">${p.tier.name}</b>${trend}<span class="num pet-score">♥ ${p.score}</span></div>
+      <div class="pet-hearts" role="img" aria-label="Happiness ${p.score} of 100">${hearts}</div>
+      <div class="pet-bowls" role="img" aria-label="Fed on ${p.days.filter((d) => d.fed).length} of the last 7 days">${p.days.map((d, i) => `<span class="pet-bowl ${d.fed ? 'fed' : ''} ${i === p.days.length - 1 ? 'today' : ''}">${BOWL(d.fed)}<small>${i === p.days.length - 1 ? 'Today' : new Date(d.t).toLocaleDateString(undefined, { weekday: 'narrow' })}</small></span>`).join('')}</div>
+      <div class="small pet-tip">${petTip(p)}</div>
+    </div>`;
 }
-function scratchReveal() {
-  const box = $('#scratch'), key = box && box.dataset.key;
-  if (!box || !db.scratch[key] || db.scratch[key].revealed) return;
-  if (box._done) box._done();
-  db.scratch[key].revealed = true; db.scratch[key].at = new Date().toISOString(); save();
-  const cv = box.querySelector('canvas'); if (cv) { cv.classList.add('gone'); setTimeout(() => cv.remove(), 500); }
-  const sk = box.querySelector('.sc-skip'); if (sk) sk.remove();
-  box.classList.add('done');
-  const head = box.previousElementSibling;
-  if (head && !head.querySelector('[data-act="scratch-album"]')) head.querySelector('.lbl').insertAdjacentHTML('afterend', `<button class="btn sm ghost" data-act="scratch-album">Album · ${Object.values(db.scratch).filter((x) => x.revealed).length}</button>`);
-  const c = scratchCardData(db.scratch[key].id);
-  fanfare(c.gold); celebrate(c.gold ? 'A rare card! ✦' : '');
+// ---------------------------------------------------------------- treasures: now and then Buddy brings something home
+// At most one a day, only on a day you moved. Jogs and walks turn up outdoor finds, gym sessions gym finds, classes class finds;
+// hitting a weekly goal guarantees a rare or shiny one. Unfound treasures are preferred so the shelf fills up.
+const TREASURES = [
+  { id: 'leaf', name: 'Autumn leaf', r: 'common', at: 'jog' },
+  { id: 'pebble', name: 'Smooth pebble', r: 'common', at: 'jog' },
+  { id: 'feather', name: 'Pigeon feather', r: 'common', at: 'jog' },
+  { id: 'flower', name: 'Dandelion puff', r: 'common', at: 'jog' },
+  { id: 'acorn', name: 'Perfect acorn', r: 'rare', at: 'jog' },
+  { id: 'sock', name: 'Lost sock', r: 'common', at: 'gym' },
+  { id: 'hairtie', name: 'Scrunchie', r: 'common', at: 'gym' },
+  { id: 'cap', name: 'Bottle cap', r: 'common', at: 'gym' },
+  { id: 'sweatband', name: 'Sweatband', r: 'rare', at: 'gym' },
+  { id: 'ribbon', name: 'Ribbon bow', r: 'common', at: 'class' },
+  { id: 'bead', name: 'Lucky bead', r: 'rare', at: 'class' },
+  { id: 'yarn', name: 'Ball of yarn', r: 'common', at: 'any' },
+  { id: 'bell', name: 'Little bell', r: 'rare', at: 'any' },
+  { id: 'goldfish', name: 'Golden fish', r: 'shiny', at: 'goal' },
+  { id: 'crown', name: 'Tiny crown', r: 'shiny', at: 'goal' },
+  { id: 'star', name: 'Fallen star', r: 'shiny', at: 'goal' },
+];
+const T_RARITY = { common: 'Common', rare: 'Rare', shiny: 'Shiny' };
+const T_WHERE = { jog: 'on jogs and walks', gym: 'after gym sessions', class: 'after classes', any: 'after any workout', goal: 'on days you hit a weekly goal' };
+const treasureOf = (id) => TREASURES.find((t) => t.id === id);
+const treasureCount = (id) => db.treasures.filter((x) => x.id === id).length;
+/** Roll for a treasure after a log. `what` = lift | pt | jog | class; `goal` = a weekly goal was just reached. */
+function rollTreasure(what, goal, p) {
+  if (!p.fedToday || db.treasures.some((x) => isoDay(new Date(x.date)) === isoDay(new Date()))) return null;
+  if (!goal && Math.random() > Math.min(0.6, 0.3 + 0.1 * Math.max(0, p.streak - 1))) return null;
+  const place = what === 'jog' ? 'jog' : what === 'class' ? 'class' : 'gym';
+  const rarity = goal ? (Math.random() < 0.5 ? 'shiny' : 'rare') : Math.random() < 0.25 ? 'rare' : 'common';
+  const pool = TREASURES.filter((t) => t.r === rarity && (rarity === 'shiny' || t.at === place || t.at === 'any'));
+  const fresh = pool.filter((t) => !treasureCount(t.id));
+  const t = pick(fresh.length && Math.random() < 0.9 ? fresh : pool);
+  const rec = { id: t.id, date: localISO(), via: goal ? 'goal' : place };
+  db.treasures.push(rec); save();
+  return { t, first: treasureCount(t.id) === 1 };
 }
-function scratchAlbum() {
-  const list = Object.entries(db.scratch).filter(([, v]) => v.revealed).sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  openModal(`<div class="row"><h3 class="grow">Scratch card album</h3><button class="icon-btn" data-act="m:close" aria-label="Close">${ICON.close}</button></div>
-    <p class="small muted">${plural(list.length, 'card')} collected · ${Math.max(0, SCRATCH_POOL.length - list.length)} still hidden in the deck. Each one only appears once.</p>
-    <div class="sc-album">${list.map(([k, v]) => `<div class="sc-al"><div class="sc-date">${shortDate(new Date(`${k}T12:00`).getTime())}</div><div class="scratch done">${scratchFace(scratchCardData(v.id))}</div></div>`).join('')}</div>`, { close: closeModal });
+/** The shelf under Buddy's mood: newest finds first, tap for the whole collection. */
+function treasureShelf() {
+  const found = new Set(db.treasures.map((x) => x.id));
+  const recent = [...new Map([...db.treasures].reverse().map((x) => [x.id, x])).values()].slice(0, 6);
+  return `<div class="row q-shelf-l"><span class="lbl grow">Treasures</span><button class="btn sm ghost" data-act="treasures">${found.size} of ${TREASURES.length}</button></div>
+    <button class="t-shelf" data-act="treasures" aria-label="Open the treasure collection">${recent.length
+      ? recent.map((x) => `<span class="t-item r-${treasureOf(x.id).r}">${ART.treasure(x.id, 40, treasureOf(x.id).name)}</span>`).join('')
+      : '<span class="small muted">Now and then Buddy brings something home after you move. Nothing yet — go on an outing!</span>'}</button>`;
+}
+function treasureAlbum() {
+  const found = new Set(db.treasures.map((x) => x.id));
+  openModal(`<div class="row"><h3 class="grow">Buddy’s treasures</h3><button class="icon-btn" data-act="m:close" aria-label="Close">${ICON.close}</button></div>
+    <p class="small muted">${found.size} of ${TREASURES.length} found. Different places turn up different things — and hitting a weekly goal always brings back something special.</p>
+    <div class="t-album">${TREASURES.map((t) => {
+      const n = treasureCount(t.id), first = n ? db.treasures.find((x) => x.id === t.id) : null;
+      return `<div class="t-card r-${t.r} ${n ? '' : 'locked'}"><span class="t-pic">${ART.treasure(t.id, 52, n ? t.name : 'Not found yet')}</span>
+        <b>${n ? esc(t.name) : '???'}</b><span class="small muted">${n ? `${T_RARITY[t.r]}${n > 1 ? ` · ×${n}` : ''} · ${shortDate(new Date(first.date).getTime())}` : `${T_RARITY[t.r]} · found ${T_WHERE[t.at]}`}</span></div>`;
+    }).join('')}</div>`, { close: closeModal });
+}
+
+// ---------------------------------------------------------------- nudges: Buddy lets you know when you've stayed in too long
+/** Shown on the Train tab once yesterday went by without moving, or in the evening of a day without moving yet. */
+function petNudgeLevel(p = petState()) {
+  if (p.fedToday || db.petLater === isoDay(new Date())) return 0;
+  if (p.hungry >= 4) return 3;
+  if (p.hungry >= 2) return 2;
+  if (p.hungry >= 1 || new Date().getHours() >= 17) return 1;
+  return 0;
+}
+function petNudge(p) {
+  const lvl = petNudgeLevel(p); if (!lvl) return '';
+  const nd = nextDay(), d = plural(p.hungry, 'day');
+  const [title, sub] = !p.hungry ? ['Buddy’s waiting by the door', 'Still time to move today — even a short walk feeds Buddy.']
+    : lvl === 1 ? ['Buddy waited by the door all day yesterday', 'Move today before Buddy gets gloomy.']
+    : lvl === 2 ? [`Buddy’s sitting on your sneakers · ${d}`, `Every day without moving hurts a little more. Tomorrow costs ♥ ${p.nextLoss}.`]
+    : [`Buddy stopped waiting by the door · ${d}`, 'Buddy misses you. One workout, jog or class starts cheering it up.'];
+  return `<section class="card pet-nudge lvl-${lvl}">
+    <div class="row"><span class="pn-cat">${petBuddy(p, 'water', 72)}</span>
+      <div class="grow"><b>${title}</b><div class="small muted">${sub}</div></div></div>
+    <div class="row pn-acts">${nd ? `<button class="btn sm primary" data-act="start" data-day="${nd.id}">Start workout</button>` : ''}
+      <button class="btn sm soft" data-act="quick-log" data-k="jog">Log a jog</button><span class="grow"></span>
+      <button class="btn sm ghost" data-act="pet-later">Later</button></div>
+  </section>`;
+}
+/** A daily calendar alarm — web apps can't schedule notifications on their own. */
+function petReminderIcs() {
+  const d = new Date(); d.setHours(18, 0, 0, 0);
+  const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Swole Cat//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:buddy-daily-${ymd}@swole-cat`, `DTSTAMP:${stamp}`,
+    `DTSTART:${ymd}T180000`, `DTEND:${ymd}T181500`, 'RRULE:FREQ=DAILY', 'SUMMARY:Feed Buddy — move today', 'DESCRIPTION:Any workout\\, jog\\, class or walk keeps Buddy happy. Open Swole Cat to log it.',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Buddy is waiting by the door', 'TRIGGER:-PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  const file = new File([lines.join('\r\n')], 'buddy-daily-reminder.ics', { type: 'text/calendar' });
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url;
+  if (!/iPhone|iPad/i.test(navigator.userAgent)) a.download = file.name; // iPhone opens it straight into Calendar
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('Adding a daily 6 pm reminder — change the time in Calendar');
 }
 /** One week in detail: medal, goals and every workout day by day. Arrows step through earlier weeks. */
 function weekModal(ws) {
@@ -1336,7 +1319,7 @@ function celebrate(msg) {
 function weekCard() {
   const g = db.goals, now = new Date(), ws = weekStartOf(now), w = weekStats(ws);
   const daysLeft = 6 - ((now.getDay() + 6) % 7);
-  const st = weekStars(w, g), m = medalOf(st), q = questStats(ws, g);
+  const st = weekStars(w, g), m = medalOf(st), q = questStats(ws, g), pet = petState();
   // celebrate stars earned since the card was last shown
   const prev = db.quest && db.quest.ws === ws ? db.quest.stars : null;
   if (prev !== st.total) {
@@ -1346,11 +1329,11 @@ function weekCard() {
     }
     db.quest = { ws, stars: st.total }; save();
   }
-  return `<section class="card week quest"><div class="q-hero">
+  return `<section class="card week quest"><div class="q-hero mood-${pet.tier.k}">
     <div class="row"><b class="grow">Weekly quest</b>
       <span class="pill num ip" title="${q.stars} stars all-time">${ART.star(18)} Lv ${q.level}</span>
       <span class="pill num ip ${q.streak ? 'streak' : ''}" title="Gold weeks in a row">${ART.flame(18)} ${q.streak}</span></div>
-    ${buddyBlock()}
+    ${buddyBlock(pet)}
     <div class="q-head">
       <div class="q-medal ${m || 'none'}" aria-hidden="true">${medalArt(m, 46)}</div>
       <div class="grow"><div class="q-score num"><b>${st.total}</b> / ${st.max} ★</div>
@@ -1364,7 +1347,8 @@ function weekCard() {
     <div class="goal tile-peach"><div class="row"><span class="grow il">${ART.jog(30)}Jogging</span><span class="num"><b>${w.jogMin}</b> / ${g.jogMin} min</span></div>
       ${jogRoad(w, st)}</div></div>
     <div class="row q-actions"><button class="btn soft grow il" data-act="pt-log">${ART.flex(26)} Log a PT session</button></div>
-    ${scratchSection()}
+    ${petSection(pet)}
+    ${treasureShelf()}
   </section>`;
 }
 
@@ -1372,7 +1356,7 @@ function weekCard() {
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 function questSnap() {
   const g = db.goals, ws = weekStartOf(new Date()), w = weekStats(ws), st = weekStars(w, g), q = questStats(ws, g);
-  return { ws, w, st, m: medalOf(st), lv: q.level, streak: q.streak };
+  return { ws, w, st, m: medalOf(st), lv: q.level, streak: q.streak, pet: petState() };
 }
 const POPS = {
   lift: [['lift', 'Beast mode!'], ['flex', 'Stronger than yesterday'], ['flame', 'On fire!'], ['lift', 'Gains incoming'], ['flex', 'Strong like a bear'], ['star', 'Lift-off!']],
@@ -1449,9 +1433,19 @@ async function surpriseAfterLog(before, what) {
     ev.push({ emoji, title, sub });
   }
   for (const e of ev.slice(0, 2)) await showSurprise(e); // eslint-disable-line no-await-in-loop
-  // first workout of the day → today's scratch card is dealt
-  if (!db.scratch[todayKey()] && workedOutOn(todayKey())) {
-    await showSurprise({ emoji: '<img src="mascot/water-break.webp" width="120" height="120" alt="">', title: 'Scratch card unlocked!', sub: 'Something’s hiding under the foil — scratch it on the Train tab' });
+  // Buddy eats: cheer-up card when the mood goes up a level, otherwise a quick note
+  const p = petState(), was = before.pet;
+  if (was && p.score > was.score) {
+    if (PET_TIERS.indexOf(p.tier) < PET_TIERS.indexOf(was.tier)) {
+      await showSurprise({ emoji: petBuddy(p, nextPose(LIFT_POSES), 150, a.m === 'gold'), title: p.tier.k === 'ecstatic' ? 'Buddy is over the moon!' : 'Buddy cheered up!', sub: `${was.tier.name} → ${p.tier.name} · ♥ ${was.score} → ${p.score}` });
+    } else toast(`Buddy ate! ♥ ${was.score} → ${p.score}`);
+    render();
+  }
+  const goal = (a.st.lift >= a.st.liftMax && before.st.lift < before.st.liftMax) || (a.st.jog >= a.st.jogMax && before.st.jog < before.st.jogMax);
+  const found = rollTreasure(what, goal, p);
+  if (found) {
+    await showSurprise({ emoji: `<span class="sp-treasure r-${found.t.r}">${ART.treasure(found.t.id, 120)}</span>`, title: goal ? 'Buddy found something special!' : 'Buddy brought you a treasure!',
+      sub: `${found.t.name} · ${T_RARITY[found.t.r]}${found.first ? ' · new for the shelf!' : ` · ×${treasureCount(found.t.id)}`}` });
     render();
   }
 }
@@ -1710,30 +1704,34 @@ const POSE_SAY = {
   press: 'Overhead press — up, up, UP!', curl: 'Curl, squeeze, repeat…', row: 'Row, row, row that cable!', boxing: 'Jab, jab — POW!',
   bench: 'Bench day! Spot me?', legpress: 'Leg press… feel the burn!', treadmill: 'Running — puff puff!', jumprope: 'Skip, skip, skip!',
 };
-/** Speech lines that match what Buddy is doing in the picture. */
-function buddyLines(b, pose) {
-  if (pose === 'nap') return ['Zzz… lift heavy, nap hard. Log a workout to wake me up!', 'Zzz… five more minutes… then we lift.'];
+/** Speech lines that match Buddy's mood and what it's doing in the picture. */
+function buddyLines(b, pose, p) {
+  const k = p.tier.k, days = plural(p.hungry, 'day');
+  if (k === 'sad') return [p.hungry ? `${days} without moving… I’m so hungry. Please take me to the gym.` : 'Still feeling blue… a few more workouts and the sun comes back.', 'It’s raining in here. Even a short walk would cheer me up.'];
+  if (k === 'gloomy') return [p.hungry ? `I miss our workouts… it’s been ${days}.` : 'Thanks for the snack! I’m still a bit gloomy — keep it coming.', 'A jog, a class, anything — I just want to move with you.'];
+  if (k === 'okay') return [p.fedToday ? 'Mmm, that hit the spot. Again tomorrow?' : 'Sipping water… a workout would make my day!', 'Feeling okay. Move every day and watch me light up.'];
   const left = b.st.liftMax - b.w.gym, jogGoal = Math.round(b.st.jogMax * b.st.per), jogLeft = Math.max(0, jogGoal - b.w.jogMin);
   const say = POSE_SAY[pose] || 'Let’s go!';
   const out = RUN_POSES.includes(pose)
     ? [`${say} ${jogLeft ? `${jogLeft} more jog minutes this week.` : 'Jogging goal done!'}`, `Leg power ${b.w.jogMin}/${jogGoal} min. Calves of steel!`]
     : [`${say} ${left > 0 ? `${plural(left, 'more lift')} this week.` : 'Lifting goal done — so strong!'}`, `Muscle power ${b.w.gym}/${b.st.liftMax}. Feel these guns!`];
-  if (b.gold) out.push('Gold week! Best. Cat. Ever.');
+  if (k === 'ecstatic') out.push(b.gold ? 'Gold week! Best. Cat. Ever.' : 'Goal smashed — I’m over the moon!');
+  else if (!p.fedToday) out.push('Feed me a workout today to keep me this happy!');
   return out;
 }
 /** Poses to pick from: lifting ones once you've lifted, running ones once you've jogged. */
 const posePool = (b) => (b.w.gym && b.w.jogMin ? [...LIFT_POSES, ...RUN_POSES] : b.w.jogMin ? RUN_POSES : LIFT_POSES);
 const pips = (n, max, cls = '') => `<span class="bd-pips ${cls}">${Array.from({ length: Math.max(max, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-/** Buddy at the top of the Weekly quest: arms grow with lifts, legs with jogging. */
-function buddyBlock() {
+const petActive = (p) => p.tier.k === 'ecstatic' || p.tier.k === 'happy';
+/** Buddy at the top of the Weekly quest: busy training when happy, sipping water when okay, under a rain cloud when sad. */
+function buddyBlock(p = petState()) {
   const b = buddyState(), hours = Math.min(b.st.jogMax, Math.floor(b.w.jogMin / b.st.per + 1e-9));
-  const asleep = !b.w.gym && !b.w.jogMin;
-  if (ui.cardPose && !asleep && !posePool(b).includes(ui.cardPose)) ui.cardPose = null;
-  const pose = asleep ? 'nap' : ui.cardPose || (ui.cardPose = pick(posePool(b)));
+  if (ui.cardPose && !posePool(b).includes(ui.cardPose)) ui.cardPose = null;
+  const pose = ui.cardPose || (ui.cardPose = pick(posePool(b)));
   return `<div class="q-buddy">
-    <button class="buddy-btn" data-act="buddy-tap" aria-label="Poke Buddy">${ART.buddy({ m: b.m, j: b.j, gold: b.gold, pose, size: 200 })}</button>
+    <button class="buddy-btn" data-act="buddy-tap" aria-label="Poke Buddy — ${p.tier.name}">${petBuddy(p, pose, 200, b.gold)}</button>
     <div class="bd-side">
-      <div class="bd-bubble" id="bd-say" aria-live="polite">${buddyLines(b, pose)[(ui.pokes || 0) % 2]}</div>
+      <div class="bd-bubble" id="bd-say" aria-live="polite">${buddyLines(b, pose, p)[(ui.pokes || 0) % 2]}</div>
       <div class="bd-meter" role="img" aria-label="Muscle power ${b.w.gym} of ${b.st.liftMax} lifts"><span class="il">${ART.lift(22)}</span>${pips(b.w.gym, b.st.liftMax)}</div>
       <div class="bd-meter" role="img" aria-label="Leg power ${hours} of ${b.st.jogMax} jogging hours"><span class="il">${ART.jog(22)}</span>${pips(hours, b.st.jogMax, 'peach')}</div>
     </div></div>`;
@@ -1741,16 +1739,16 @@ function buddyBlock() {
 const POKE = ['r-flex', 'r-jump', 'r-wiggle', 'r-flex', 'r-spin'];
 function buddyPoke(btn) {
   ui.pokes = (ui.pokes || 0) + 1;
-  const b = buddyState(), asleep = !b.w.gym && !b.w.jogMin;
-  // new pose on every poke, and the line matches it
-  if (!asleep) ui.cardPose = nextPose(posePool(b));
-  const lines = buddyLines(b, asleep ? 'nap' : ui.cardPose);
+  const b = buddyState(), p = petState(), active = petActive(p);
+  // a happy Buddy shows a new pose on every poke (and the line matches it); a sad one just sighs
+  if (active) ui.cardPose = nextPose(posePool(b));
+  const lines = buddyLines(b, ui.cardPose, p);
   const say = $('#bd-say');
-  const giggle = ui.pokes % 7 === 0;
+  const giggle = active && ui.pokes % 7 === 0;
   if (say) { say.textContent = giggle ? 'Hehe, that tickles!' : lines[ui.pokes % lines.length]; say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); }
-  btn.innerHTML = ART.buddy({ m: b.m, j: b.j, gold: b.gold, pose: asleep ? 'nap' : ui.cardPose, size: 200 });
+  btn.innerHTML = petBuddy(p, ui.cardPose || pick(posePool(b)), 200, b.gold);
   POKE.forEach((c) => btn.classList.remove(c)); void btn.offsetWidth;
-  btn.classList.add(giggle ? 'r-wiggle' : POKE[ui.pokes % POKE.length]);
+  btn.classList.add(!active ? 'r-wiggle' : giggle ? 'r-wiggle' : POKE[ui.pokes % POKE.length]);
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* ignore */ }
 }
 /** Floating + : quick ways to log something. */
@@ -1764,6 +1762,7 @@ function quickAdd() {
       <button class="qa sky" data-act="m:pt"><span class="qa-e">${ART.flex(44)}</span><b>PT session</b><span>Just pick the focus</span></button>
       <button class="qa plain" data-act="m:past"><span class="qa-e">${ART.calendar(44)}</span><b>Log past</b><span>Any earlier day</span></button>
       <button class="qa plain" data-act="m:scan"><span class="qa-e">${ART.scan(44)}</span><b>Body scan</b><span>Upload a result</span></button>
+      <button class="qa plain" data-act="m:watch"><span class="qa-e">${ART.watch(44)}</span><b>From Watch</b><span>Paste a workout</span></button>
     </div>`, {
     close: closeModal,
     start: () => { closeModal(); startWorkout(nd.id); },
@@ -1772,6 +1771,7 @@ function quickAdd() {
     pt: () => { closeModal(); ptLogModal(); },
     past: () => { closeModal(); logPastModal(); },
     scan: () => { closeModal(); scanModal(); },
+    watch: () => { closeModal(); pasteFromWatch(); },
   });
 }
 function idleView() {
@@ -1808,6 +1808,7 @@ function idleView() {
     body: `${weekStrip()}<div class="stack">
       ${notice}
       ${moodDue() ? `<button class="card m-nudge" data-act="go" data-tab="mood">${moodFace(4, 36)}<div class="grow"><b>Mood check-in</b><div class="small muted">How was ${moodDayLabel(moodDue())}? Takes 20 seconds.</div></div><span class="chev faint">${ICON.chev}</span></button>` : ''}
+      ${petNudge(petState())}
       ${memUrgent(memInfo()) ? membershipCard() : ''}
       ${weekCard()}
       ${hero}
@@ -3054,10 +3055,9 @@ function renderView() {
   const fab = $('#fab'); if (fab) fab.hidden = !!db.active || !['train', 'history', 'body'].includes(ui.tab);
   topbar.innerHTML = `<div class="topbar-inner">${v.title}</div>`;
   view.innerHTML = v.body;
-  mountScratch();
   document.querySelectorAll('.tabs button').forEach((b) => {
     b.classList.toggle('on', b.dataset.tab === (ui.tab === 'routine' ? 'settings' : ui.tab));
-    b.classList.toggle('due', b.dataset.tab === 'mood' && !!moodDue());
+    b.classList.toggle('due', (b.dataset.tab === 'mood' && !!moodDue()) || (b.dataset.tab === 'train' && !!petNudgeLevel()));
     b.classList.toggle('live', b.dataset.tab === 'train' && !!db.active);
   });
   if (ui.tab === 'body' || (ui.tab === 'history' && ui.histMode === 'progress')) bindChart();
@@ -3142,7 +3142,6 @@ document.addEventListener('click', async (ev) => {
       startWorkout(t.dataset.day);
       break;
     }
-    case 'quick-rest': unlockAudio(); startRest(+t.dataset.s, 'Rest'); break;
     case 'pause':
       if (a.pausedAt) { a.pausedMs += Date.now() - a.pausedAt; a.pausedAt = null; } else a.pausedAt = Date.now();
       save(); renderView(); break;
@@ -3209,9 +3208,9 @@ document.addEventListener('click', async (ev) => {
     case 'mood-day': moodModal(t.dataset.d, t.dataset.m ? +t.dataset.m : 0); break;
     case 'mood-month': ui.moodMonth = Math.min(0, (ui.moodMonth || 0) + +t.dataset.d); renderView(); break;
     case 'week-detail': weekModal(+t.dataset.ws); break;
-    case 'scratch-reveal': scratchReveal(); break;
-    case 'scratch-album': scratchAlbum(); break;
-    case 'watch-setup': watchSetup(); break;
+    case 'treasures': treasureAlbum(); break;
+    case 'pet-later': db.petLater = isoDay(new Date()); save(); render(); break;
+    case 'pet-ics': petReminderIcs(); break;
     case 'mem-edit': memModal(); break;
     case 'mem-decide': memDecide(); break;
     case 'mem-ics': memIcs(); break;
@@ -3471,7 +3470,7 @@ function importData(file) {
         });
         if (d.membership && !db.membership) db.membership = d.membership;
         if (d.moods && typeof d.moods === 'object') Object.keys(d.moods).forEach((k) => { if (!db.moods[k]) db.moods[k] = d.moods[k]; });
-        if (d.scratch && typeof d.scratch === 'object') Object.keys(d.scratch).forEach((k) => { if (!db.scratch[k]) db.scratch[k] = d.scratch[k]; });
+        if (Array.isArray(d.treasures)) d.treasures.forEach((x) => { if (x && x.id && !db.treasures.some((y) => y.id === x.id && y.date === x.date)) db.treasures.push(x); });
         if (Array.isArray(d.moodTags)) d.moodTags.forEach((x) => { const t = typeof x === 'string' ? { t: x, g: 'day' } : x; if (t && t.t && !db.moodTags.some((y) => y.t === t.t && y.g === t.g)) db.moodTags.push(t); });
         if (!keepRoutine) { db.routine = d.routine; if (d.plan) db.plan = d.plan; }
         save(); closeModal(); toast(`Imported ${fresh} workouts, ${freshScans} scans${upd ? `, updated ${upd}` : ''}`); render();
